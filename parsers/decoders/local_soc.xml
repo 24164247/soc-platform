@@ -1,0 +1,23 @@
+<decoder name="soc-json">
+  <program_name>^soc-platform</program_name>
+</decoder>
+
+<decoder name="soc-ssh">
+  <prematch>sshd[</prematch>
+</decoder>
+
+<decoder name="soc-fortigate">
+  <prematch>devname="FW</prematch>
+</decoder>
+
+<decoder name="soc-cisco-asa">
+  <prematch>%ASA-</prematch>
+</decoder>
+
+<decoder name="soc-nginx">
+  <prematch> - - [</prematch>
+</decoder>
+
+<decoder name="soc-postgresql">
+  <prematch> UTC [</prematch>
+</decoder>

@@ -1,0 +1,136 @@
+<group name="local,soc_platform,">
+  <rule id="100001" level="10">
+    <if_sid>5710</if_sid>
+    <match>Failed password|authentication failure|Invalid user</match>
+    <description>SOC: repeated or targeted remote authentication failure</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,ssh,brute_force,</group>
+  </rule>
+
+  <rule id="100010" level="10">
+    <match>sudo:</match>
+    <regex>USER=root|COMMAND=/</regex>
+    <description>SOC: privileged sudo command executed</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>privilege_escalation,linux,</group>
+  </rule>
+
+  <rule id="100020" level="10">
+    <match>4625</match>
+    <description>SOC: Windows account failed to authenticate</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,windows,</group>
+  </rule>
+
+  <rule id="100021" level="12">
+    <match>4720</match>
+    <description>SOC: Windows local or domain account created</description>
+    <mitre>
+      <id>T1136.002</id>
+    </mitre>
+    <group>account_created,windows,persistence,</group>
+  </rule>
+
+  <rule id="100022" level="12">
+    <match>4672</match>
+    <description>SOC: Windows privileged logon or special privileges assigned</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>privileged_access,windows,</group>
+  </rule>
+
+  <rule id="100030" level="10">
+    <if_sid>64004</if_sid>
+    <match>action="deny"|%ASA-4-106023|Deny tcp|deny tcp</match>
+    <description>SOC: firewall denied blocked traffic</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>firewall,network_blocked,</group>
+  </rule>
+
+  <rule id="100031" level="11">
+    <match>type="event".*status="failed"|failed to log in</match>
+    <description>SOC: firewall administrator authentication failed</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,firewall,</group>
+  </rule>
+
+  <rule id="100040" level="10">
+    <if_sid>31122</if_sid>
+    <match>%27</match>
+    <description>SOC: possible SQL injection payload in web request</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,sql_injection,</group>
+  </rule>
+
+  <rule id="100041" level="8">
+    <match>wp-login.php|xmlrpc.php|.env|phpmyadmin</match>
+    <description>SOC: repeated access to sensitive web path</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>web,enumeration,reconnaissance,</group>
+  </rule>
+
+  <rule id="100050" level="10">
+    <match>password authentication failed|AUTHENTICATION_FAILED|login failed</match>
+    <description>SOC: database authentication failure</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,database,</group>
+  </rule>
+
+  <rule id="100051" level="12">
+    <match>AUDIT: STATEMENT</match>
+    <match>WRITE|INSERT|UPDATE|DELETE|ALTER|DROP|GRANT</match>
+    <description>SOC: privileged or write database audit statement</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>database,privilege_change,write_activity,</group>
+  </rule>
+
+  <rule id="100060" level="10">
+    <match>"level":"critical"|"level":"error"|level=critical|level=error</match>
+    <description>SOC: application emitted a critical or error event</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+    <group>application,error,</group>
+  </rule>
+
+  <rule id="100070" level="7">
+    <match>DNS|Domain Name System|SERVFAIL|NXDOMAIN|resolution failed</match>
+    <description>SOC: DNS resolution or lookup failure</description>
+    <mitre><id>T1071.004</id></mitre>
+    <group>dns,network,</group>
+  </rule>
+
+  <rule id="100071" level="8">
+    <match>DHCP|dhcpd|DECLINE|NAK|unauthorized</match>
+    <description>SOC: DHCP lease assignment or authorization failure</description>
+    <mitre><id>T1040</id></mitre>
+    <group>dhcp,network,</group>
+  </rule>
+
+  <rule id="100072" level="9">
+    <match>VPN|RAS|IKE|IPsec|OpenVPN|WireGuard</match>
+    <match>failed|rejected|denied|disconnected</match>
+    <description>SOC: VPN authentication or session failure</description>
+    <mitre><id>T1078</id></mitre>
+    <group>vpn,authentication,network,</group>
+  </rule>
+</group>
