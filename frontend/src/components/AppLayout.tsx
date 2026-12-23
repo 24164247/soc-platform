@@ -27,7 +27,9 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'النظرة العامة', icon: 'grid', section: 'المراقبة' },
   { to: '/events', label: 'الأحداث', icon: 'search', section: 'المراقبة' },
+  { to: '/query', label: 'البحث والاستعلام', icon: 'search', section: 'المراقبة' },
   { to: '/alerts', label: 'التنبيهات', icon: 'bell', section: 'المراقبة' },
+  { to: '/rules', label: 'قواعد الكشف', icon: 'shield', section: 'المراقبة' },
   { to: '/assets', label: 'الأصول', icon: 'shield', section: 'المراقبة' },
   { to: '/sources', label: 'مصادر السجلات', icon: 'radio', section: 'المراقبة' },
   { to: '/discovery', label: 'ماسح الشبكة', icon: 'search', section: 'المراقبة' },
@@ -97,14 +99,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
     setCollapsedSections((current) => ({ ...current, [section]: !current[section] }))
   }
 
-  const visibleItems = NAV_ITEMS.filter((item) => (
-    (item.to !== '/admin/users' && item.to !== '/admin/permissions') ||
-    (
-      item.to === '/admin/users'
-        ? session?.user.permissions.some((permission) => permission === 'users:admin')
-        : session?.user.permissions.includes('system:admin')
-    )
-  ))
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.to === '/admin/users') return Boolean(session?.user.permissions.includes('users:admin'))
+    if (item.to === '/admin/permissions') return Boolean(session?.user.permissions.includes('system:admin'))
+    if (item.to === '/rules') return Boolean(session?.user.permissions.includes('rules:read'))
+    return true
+  })
 
   const handleLogout = async () => {
     try {

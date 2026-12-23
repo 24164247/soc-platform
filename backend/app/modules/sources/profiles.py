@@ -68,6 +68,15 @@ _PROFILES: dict[str, tuple[PortProfile, ...]] = {
         PortProfile(601, SourceProtocol.TCP.value, CollectorType.SYSLOG_NG.value, "Syslog-ng TCP", 2),
         PortProfile(6514, SourceProtocol.TLS.value, CollectorType.SYSLOG_NG.value, "Syslog TLS", 3),
     ),
+    # مستشعرات الشبكة ترسل JSON إلى agent-ingest أو عبر API الدفعي.
+    SourceType.ZEEK.value: (
+        PortProfile(8081, SourceProtocol.TCP.value, CollectorType.API_PUSH.value, "SIME agent ingest", 1),
+        PortProfile(601, SourceProtocol.TCP.value, CollectorType.SYSLOG_NG.value, "Syslog-ng TCP", 2),
+    ),
+    SourceType.SURICATA.value: (
+        PortProfile(8081, SourceProtocol.TCP.value, CollectorType.API_PUSH.value, "SIME agent ingest", 1),
+        PortProfile(601, SourceProtocol.TCP.value, CollectorType.SYSLOG_NG.value, "Syslog-ng TCP", 2),
+    ),
     SourceType.UNKNOWN.value: (
         PortProfile(514, SourceProtocol.UDP.value, CollectorType.SYSLOG_NG.value, "Syslog UDP", 1),
         PortProfile(601, SourceProtocol.TCP.value, CollectorType.SYSLOG_NG.value, "Syslog-ng TCP", 2),
@@ -127,7 +136,15 @@ _MANAGEMENT_PROFILES: dict[str, tuple[PortProfile, ...]] = {
     ),
     SourceType.DHCP.value: (
         PortProfile(443, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "HTTPS management", 1),
-        PortProfile(22, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "SSH", 2),
+        PortProfile(22, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "SSH management", 2),
+    ),
+    SourceType.ZEEK.value: (
+        PortProfile(22, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "SSH management", 1),
+        PortProfile(443, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "HTTPS management", 2),
+    ),
+    SourceType.SURICATA.value: (
+        PortProfile(22, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "SSH management", 1),
+        PortProfile(443, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "HTTPS management", 2),
     ),
     SourceType.UNKNOWN.value: (
         PortProfile(22, SourceProtocol.TCP.value, CollectorType.MANUAL.value, "SSH", 1),

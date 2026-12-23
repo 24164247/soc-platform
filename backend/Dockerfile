@@ -37,7 +37,8 @@ RUN pip install --no-deps --no-build-isolation --timeout 120 --retries 10 .
 # authentication/ : سياسات RBAC وأدوار النظام (المرحلة 8)
 # assets/         : تصنيف الأصول وقوالب الاستيراد (المرحلة 7)
 # schemas/        : JSON Schema — عقد الحدث الموحّد والتسليم (المرحلة 3)
-# database/       : تهجيرات Alembic — يعمل منها الأمر داخل الحاوية
+# backend/migrations : تهجيرات Alembic التشغيلية (بموجب backend/alembic.ini)
+# database/       : أرشيف التهجيرات القديم — لا يُستخدم للتشغيل
 #
 # ملاحظة: ops/ غير منسوخ عن قصد — قوالب فهارس Elasticsearch تُطبَّق من
 # سكربت نشر، لا يقرأها التطبيق وقت التشغيل.
@@ -46,6 +47,8 @@ COPY authentication /app/authentication
 COPY assets /app/assets
 COPY schemas /app/schemas
 COPY database /app/database
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/migrations ./migrations
 COPY scripts /app/scripts
 
 ENV PYTHONPATH=/app

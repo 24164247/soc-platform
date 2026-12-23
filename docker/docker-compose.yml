@@ -231,6 +231,10 @@ services:
       - ../backups:/app/backups
       - wazuh-logs:/var/ossec/logs:ro
       - wazuh-bridge-state:/var/lib/sime-wazuh-bridge
+      # سجلات الأجهزة التي استقبلها syslog-ng — يقرأها جسر SIME ليحوّلها
+      # إلى أحداث موحّدة مع عنوان المصدر (كانت سابقاً تذهب إلى Elasticsearch فقط).
+      - syslog-data:/var/log/remote:ro
+      - syslog-bridge-state:/var/lib/sime-syslog-bridge
     # healthcheck معرَّف داخل backend/Dockerfile — لا يُكرَّر هنا، لأن
     # نسختين من نفس الفحص تتباعدان عند أول تعديل.
     networks:
@@ -447,8 +451,12 @@ services:
     ports:
       # منافذ الاستقبال الثلاثة تُنشر على كل الواجهات: الأجهزة الحقيقية
       # (راوتر، جدار، سيرفر) هي التي تتصل بها، لا العكس.
-      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_UDP_PORT:-514}:514/udp"
-      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_TCP_PORT:-601}:601/tcp"
+      # الافتراضي 514/601 حتى تستمر أجهزة الشبكة بالإرسال بعد الترقية.
+      # على Windows يشغّل run-soc.ps1 المُجمِّع الأصلي
+      # (scripts/native_syslog_collector.py) على 514/601 ليحفظ IP الجهاز
+      # الحقيقي، ويحوّل منافذ compose إلى 5514/5603 عبر متغيرات البيئة.
+      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_HOST_UDP_PORT:-514}:514/udp"
+      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_HOST_TCP_PORT:-601}:601/tcp"
       # ⚠️ 6514/TLS معطَّل حتى تُفعَّل مصادر TLS في syslog-ng.conf — وهي
       #    معلَّقة هناك لأن تشغيل TLS بلا شهادة يمنع syslog-ng من الإقلاع.
       #    نشر منفذ لا يستمع عليه شيء أسوأ من عدم نشره: يبدو متاحاً ويرفض
@@ -708,6 +716,7 @@ volumes:
   wazuh-api-configuration: # إعداد API الذي يهيّئه Wazuh داخل الحاوية
   wazuh-queue:   # طوابير المعالجة والجلسات الداخلية لـ Wazuh
   syslog-data:   # ملفات السجل الخام المستقبَلة من syslog-ng
+  syslog-bridge-state: # مؤشر آخر سطر قُرئ من ملفات syslog-ng
   wazuh-certs:   # شهادات TLS المولّدة لـ Wazuh Indexer وDashboard
   wazuh-indexer-data:
   wazuh-dashboard-config:

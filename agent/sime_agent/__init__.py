@@ -12,7 +12,7 @@ Public entry point::
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 AGENT_NAME = "SIME-Agent"
 
 __all__ = ["AGENT_NAME", "__version__"]

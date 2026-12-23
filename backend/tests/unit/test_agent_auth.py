@@ -104,8 +104,14 @@ async def test_enrollment_key_alone_authenticates(
 
 
 async def test_unconfigured_token_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("SIME_AGENT_TOKEN", raising=False)
+    # A local .env may legitimately configure a token; this test asserts the
+    # fail-closed branch, so clear the resolved settings object directly instead
+    # of relying on the absence of an environment variable.
     get_settings.cache_clear()
+    settings = get_settings().agent_ingest
+    monkeypatch.setattr(settings, "token", None)
+    monkeypatch.setattr(settings, "previous_token", None)
+    monkeypatch.setattr(settings, "enrollment_key", None)
     with pytest.raises(DependencyUnavailableError):
         await require_agent_token(_request({"Authorization": "Bearer anything"}))
 

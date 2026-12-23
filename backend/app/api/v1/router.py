@@ -18,6 +18,8 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import system
 from app.modules.alerts.router import router as alerts_router
+from app.modules.rules.router import router as rules_router
+from app.modules.api_keys.router import router as api_keys_router
 from app.modules.assets.router import router as assets_router
 from app.modules.audit.router import router as audit_router
 from app.modules.authentication.router import router as authentication_router
@@ -29,6 +31,7 @@ from app.modules.handoff.router import router as handoff_router
 from app.modules.ingestion.agent_router import router as agent_ingest_router
 from app.modules.ingestion.router import router as ingestion_router
 from app.modules.quality.router import router as quality_router
+from app.modules.query.router import router as query_router
 from app.modules.reports.router import router as reports_router
 from app.modules.roles.router import router as roles_router
 from app.modules.sources.router import router as sources_router
@@ -47,6 +50,7 @@ api_router.include_router(authentication_router)
 api_router.include_router(users_router)
 api_router.include_router(roles_router)
 api_router.include_router(audit_router)
+api_router.include_router(api_keys_router)
 
 # ─── الأصول — Phase 7 ───────────────────────────────────────────────
 api_router.include_router(assets_router)
@@ -63,8 +67,12 @@ api_router.include_router(dashboard_router)
 # ─── الأحداث — Phase 16 / UC-05 ─────────────────────────────────────
 api_router.include_router(events_router)
 
+# ─── لغة الاستعلام (SPL مبسّطة) — الفهرسة والفلترة ────────────────────
+api_router.include_router(query_router)
+
 # ─── التنبيهات — Phase 6 ──────────────────────────────────────────
 api_router.include_router(alerts_router)
+api_router.include_router(rules_router)
 
 # ─── الجودة — Phase 4 ──────────────────────────────────────────────
 api_router.include_router(quality_router)

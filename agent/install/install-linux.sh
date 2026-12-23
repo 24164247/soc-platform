@@ -6,7 +6,9 @@
 # Finds the platform on the LAN, enrolls itself for a per-agent token, and
 # starts the systemd service. No server address or shared token is required.
 #
-# Reads auth/syslog/journald/nginx/apache/postgres logs that actually exist.
+# Collects every family the host provides in one run: auth/syslog/journald,
+# firewall (ufw/iptables/nftables), web server (nginx/apache/lighttpd),
+# DNS, DHCP and VPN logs that actually exist.
 # Standard-library Python only; no pip, no virtualenv, no package feed.
 set -euo pipefail
 
@@ -157,6 +159,7 @@ config = {
     "request_timeout_seconds": 30,
     "verify_tls": server.startswith("https://"),
     "log_level": "INFO",
+    "collect_all_sources": True,
     "windows": {"enabled": False},
     "journald": {"enabled": True, "units": [], "initial_lookback_minutes": 60},
 }

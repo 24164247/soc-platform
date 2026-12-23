@@ -11,25 +11,45 @@
   "request_timeout_seconds": 90,
   "verify_tls": true,
   "log_level": "INFO",
+  "collect_all_sources": true,
   "windows": {
     "enabled": true,
     "channels": [
       "Security",
       "System",
       "Application",
+      "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+      "Microsoft-Windows-Windows Firewall With Advanced Security/ConnectionSecurity",
+      "Microsoft-Windows-DNS-Client/Operational",
+      "Microsoft-Windows-DNS-Server/Audit",
+      "Microsoft-Windows-DNS-Server/Operational",
+      "Microsoft-Windows-DHCPv6-Client/Operational",
+      "Microsoft-Windows-DHCP-Server/Operational",
+      "Microsoft-Windows-DHCP-Server/Admin",
+      "Microsoft-Windows-VPN/Operational",
+      "Microsoft-Windows-RemoteAccess/Operational",
+      "Microsoft-Windows-TerminalServices-Gateway/Operational",
+      "Microsoft-Windows-RasClient/Operational",
       "Microsoft-Windows-Sysmon/Operational",
       "Microsoft-Windows-PowerShell/Operational",
+      "Windows PowerShell",
       "Microsoft-Windows-Windows Defender/Operational",
       "Microsoft-Windows-TaskScheduler/Operational",
       "Microsoft-Windows-WMI-Activity/Operational"
     ],
     "channel_source_types": {
+      "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall": "firewall",
+      "Microsoft-Windows-Windows Firewall With Advanced Security/ConnectionSecurity": "firewall",
+      "Microsoft-Windows-DNS-Client/Operational": "dns",
       "Microsoft-Windows-DNS-Server/Audit": "dns",
       "Microsoft-Windows-DNS-Server/Operational": "dns",
+      "Microsoft-Windows-DHCPv6-Client/Operational": "dhcp",
       "Microsoft-Windows-DHCP-Server/Operational": "dhcp",
       "Microsoft-Windows-DHCP-Server/Admin": "dhcp",
+      "Microsoft-Windows-VPN/Operational": "vpn",
       "Microsoft-Windows-RemoteAccess/Operational": "vpn",
-      "Microsoft-Windows-VPN/Operational": "vpn"
+      "Microsoft-Windows-TerminalServices-Gateway/Operational": "vpn",
+      "Microsoft-Windows-RasClient/Operational": "vpn"
     },
     "initial_lookback_hours": 24
   },
@@ -56,9 +76,49 @@
       "decode": true
     },
     {
+      "path": "/var/log/syslog",
+      "source_type": "linux",
+      "source_name": "syslog",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
+      "path": "/var/log/ufw.log",
+      "source_type": "firewall",
+      "source_name": "firewall_log",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
       "path": "/var/log/nginx/access.log",
       "source_type": "web_server",
       "source_name": "nginx_access",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
+      "path": "/var/log/named/query.log",
+      "source_type": "dns",
+      "source_name": "dns_service",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
+      "path": "/var/log/dhcpd.log",
+      "source_type": "dhcp",
+      "source_name": "dhcp_service",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
+      "path": "/var/log/openvpn.log",
+      "source_type": "vpn",
+      "source_name": "vpn_service",
       "original_format": "plain",
       "start_at": "end",
       "decode": true

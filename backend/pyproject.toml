@@ -79,15 +79,22 @@ packages = ["app"]
 # ─── Ruff — المدقّق والمُنسّق المعتمد ────────────────────────────────
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 src = ["app", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "RUF"]
-ignore = ["E501"]
+# B008: FastAPI's `Depends(...)` is the documented default-argument pattern.
+# RUF001/2/3: Arabic text intentionally uses × and similar typographic marks.
+ignore = ["E501", "B008", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
+# `UUID as PgUUID` is the documented SQLAlchemy PostgreSQL dialect alias.
+"app/db/mixins.py" = ["N811"]
+"app/db/models/*.py" = ["N811"]
+# The export list is grouped by domain for readability, not alphabetized.
+"app/db/models/__init__.py" = ["N811", "RUF022"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
@@ -105,7 +112,7 @@ markers = [
 
 # ─── Mypy ───────────────────────────────────────────────────────────
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 plugins = ["pydantic.mypy"]
 warn_unused_ignores = true
 warn_redundant_casts = true

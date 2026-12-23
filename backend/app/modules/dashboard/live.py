@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import suppress
 
 from app.core.clients import get_redis
 
@@ -24,20 +25,16 @@ async def set_cached(key: str, data: dict, ttl: int = _CACHE_TTL) -> None:
     r = get_redis()
     if r is None:
         return
-    try:
+    with suppress(Exception):
         await r.setex(key, ttl, json.dumps(data, default=str))
-    except Exception:
-        pass
 
 
 async def invalidate(key: str) -> None:
     r = get_redis()
     if r is None:
         return
-    try:
+    with suppress(Exception):
         await r.delete(key)
-    except Exception:
-        pass
 
 
 def sse_payload(data: dict, event_id: int = 0) -> str:

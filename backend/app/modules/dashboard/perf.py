@@ -4,32 +4,29 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from functools import wraps
 from typing import Any
 
 from app.core.clients import get_redis
 
 
-def cached(key_prefix: str, ttl: int = 60):
+def cached(key_prefix: str, ttl: int = 60) -> Any:
     """DECORATOR — يُخزّن 결과 دالة في Redis لمدة TTL ثانية."""
-    def decorator(fn: Callable):
+    def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(fn)
-        async def wrapper(*args, **kwargs):
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
             cache_key = f"perf:{key_prefix}:{':'.join(str(a) for a in args if isinstance(a, (str, int, float)))}"
             r = get_redis()
             if r:
-                try:
+                with suppress(Exception):
                     raw = await r.get(cache_key)
                     if raw:
                         return json.loads(raw)
-                except Exception:
-                    pass
             result = await fn(*args, **kwargs)
             if r and result is not None:
-                try:
+                with suppress(Exception):
                     await r.setex(cache_key, ttl, json.dumps(result, default=str))
-                except Exception:
-                    pass
             return result
         return wrapper
     return decorator
@@ -48,10 +45,7 @@ class PerformanceMonitor:
         return self.elapsed_ms()
 
     def elapsed_ms(self) -> float:
-        if self.end is None:
-            end = time.perf_counter()
-        else:
-            end = self.end
+        end = time.perf_counter() if self.end is None else self.end
         return (end - self.start) * 1000
 
     def to_dict(self) -> dict[str, Any]:
@@ -62,17 +56,15 @@ class PerformanceMonitor:
         }
 
 
-async def measure_es_query(es_call: Callable, *args, **kwargs) -> tuple[Any, float]:
+async def measure_es_query(es_call: Callable[..., Any], *args: Any, **kwargs: Any) -> tuple[Any, float]:
     """يقيس زمن استعلام Elasticsearch."""
-    r = get_redis()
     start = time.perf_counter()
     try:
         result = await es_call(*args, **kwargs)
         elapsed = (time.perf_counter() - start) * 1000
         return result, elapsed
-    except Exception as e:
-        elapsed = (time.perf_counter() - start) * 1000
-        raise e
+    except Exception:
+        raise
 
 
 def optimize_es_query(body: dict, size_cap: int = 10000) -> dict:

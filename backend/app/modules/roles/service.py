@@ -155,7 +155,10 @@ async def list_permissions(session: AsyncSession) -> list[PermissionOut]:
     rows = await repo.list_permissions(session)
     return [
         PermissionOut(
-            code=row.code, resource=row.resource, action=row.action, description=row.description
+            code=row.code,
+            resource=row.resource,
+            action=row.action,
+            description=row.description,
         )
         for row in rows
     ]

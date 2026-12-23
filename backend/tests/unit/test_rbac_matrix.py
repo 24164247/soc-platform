@@ -108,6 +108,10 @@ EXPECTED: dict[RouteKey, Requirement] = {
     ("POST", "/users/{user_id}/deactivate"): _needs(Permission.USERS_ADMIN),
     ("POST", "/users/{user_id}/unlock"): _needs(Permission.USERS_ADMIN),
     ("PUT", "/users/{user_id}/roles"): _needs(Permission.USERS_ADMIN),
+    # ─── مفاتيح الـ API — إدارة الحسابات الآلية تحت `users:admin` ─────
+    ("GET", "/api-keys"): _needs(Permission.USERS_ADMIN),
+    ("POST", "/api-keys"): _needs(Permission.USERS_ADMIN),
+    ("DELETE", "/api-keys/{key_id}"): _needs(Permission.USERS_ADMIN),
     # ─── الأدوار والصلاحيات — قراءة أوسع من كتابة ──────────────────
     # «إدارة الحسابات» و«إدارة الصلاحيات» ليسا الشيء نفسه: لو كانت صلاحية
     # واحدة لكليهما، لأمكن لمسؤول مستخدمين أن يوسّع `ReadOnly` ليضمّ
@@ -157,6 +161,9 @@ EXPECTED: dict[RouteKey, Requirement] = {
     ("GET", "/events/aggregations/volume-over-time"): _needs(Permission.EVENTS_READ),
     ("GET", "/events/raw/{raw_id}"): _needs(Permission.EVENTS_READ),
     ("GET", "/events/{event_id}"): _needs(Permission.EVENTS_READ),
+    # ─── لغة الاستعلام — قراءة فقط رغم استخدام POST ────────────────
+    ("POST", "/query"): _needs(Permission.EVENTS_READ),
+    ("GET", "/query/fields"): _needs(Permission.EVENTS_READ),
     # ─── التنبيهات — `alerts:read` / `alerts:write` ──────────────────
     ("GET", "/alerts"): _needs(Permission.ALERTS_READ),
     ("GET", "/alerts/stats"): _needs(Permission.ALERTS_READ),
@@ -169,10 +176,29 @@ EXPECTED: dict[RouteKey, Requirement] = {
     ("POST", "/alerts/{alert_id}/close"): _needs(Permission.ALERTS_WRITE),
     ("POST", "/alerts/{alert_id}/notes"): _needs(Permission.ALERTS_WRITE),
     ("POST", "/alerts/{alert_id}/false-positive"): _needs(Permission.ALERTS_WRITE),
+    ("POST", "/alerts/{alert_id}/relay"): _needs(Permission.ALERTS_WRITE),
     ("GET", "/alerts/rules/{rule_id}/fp-rate"): _needs(Permission.ALERTS_READ),
+    # ─── إدارة قواعد الكشف — rules:read / rules:write ──────────────
+    ("GET", "/rules"): _needs(Permission.RULES_READ),
+    ("GET", "/rules/{rule_id}"): _needs(Permission.RULES_READ),
+    ("POST", "/rules/preview"): _needs(Permission.RULES_READ),
+    ("POST", "/rules/{rule_id}/test"): _needs(Permission.RULES_READ),
+    ("POST", "/rules"): _needs(Permission.RULES_WRITE),
+    ("PATCH", "/rules/{rule_id}"): _needs(Permission.RULES_WRITE),
+    ("DELETE", "/rules/{rule_id}"): _needs(Permission.RULES_WRITE),
+    ("POST", "/rules/{rule_id}/reset"): _needs(Permission.RULES_WRITE),
     # ─── الأصول — `assets:read` ─────────────────────────────────────
     # (الكتابة على الأصول — create/update/import — مُعلَّقة لاحقاً في المرحلة 7)
     ("GET", "/assets"): _needs(Permission.ASSETS_READ),
+    ("GET", "/assets/groups"): _needs(Permission.ASSETS_READ),
+    ("POST", "/assets/groups"): _needs(Permission.ASSETS_WRITE),
+    ("PATCH", "/assets/groups/{group_id}"): _needs(Permission.ASSETS_WRITE),
+    ("DELETE", "/assets/groups/{group_id}"): _needs(Permission.ASSETS_WRITE),
+    ("GET", "/assets/groups/{group_id}/members"): _needs(Permission.ASSETS_READ),
+    ("POST", "/assets/groups/{group_id}/members"): _needs(Permission.ASSETS_WRITE),
+    ("DELETE", "/assets/groups/{group_id}/members/{asset_id}"): _needs(
+        Permission.ASSETS_WRITE
+    ),
     ("GET", "/assets/{asset_id}"): _needs(Permission.ASSETS_READ),
     ("GET", "/assets/{asset_id}/timeline"): _needs(Permission.ASSETS_READ),
     ("GET", "/assets/{asset_id}/risk"): _needs(Permission.ASSETS_READ),
@@ -193,12 +219,21 @@ EXPECTED: dict[RouteKey, Requirement] = {
     ("POST", "/sources/{log_source_id}/enable"): _needs(Permission.SOURCES_WRITE),
     ("POST", "/sources/{log_source_id}/disable"): _needs(Permission.SOURCES_WRITE),
     ("POST", "/sources/heartbeat/{collector_id}"): _needs(Permission.SOURCES_WRITE),
+    ("GET", "/sources/collectors"): _needs(Permission.SOURCES_READ),
     ("GET", "/sources/port-profiles"): _needs(Permission.SOURCES_READ),
     ("POST", "/sources/discover"): _needs(Permission.SOURCES_WRITE),
     ("POST", "/sources/quick"): _needs(Permission.SOURCES_WRITE),
     # ─── اكتشاف الشبكة النشط — يقرأ ويكتب تحت صلاحيات المصادر ───────
     ("GET", "/discovery/local"): _needs(Permission.SOURCES_READ),
     ("POST", "/discovery/scan"): _needs(Permission.SOURCES_WRITE),
+    # ─── منتج بيانات المشروع 1 — عقود وSLO تحت `system:admin` ───────
+    ("GET", "/data-products/contracts"): _needs(Permission.SYSTEM_ADMIN),
+    ("POST", "/data-products/contracts/{name}/validate"): _needs(
+        Permission.SYSTEM_ADMIN
+    ),
+    ("GET", "/data-products/slo"): _needs(Permission.SYSTEM_ADMIN),
+    ("GET", "/data-products/quality-gate"): _needs(Permission.QUALITY_READ),
+    ("GET", "/data-products/handoff/health"): _needs(Permission.HANDOFF_READ),
     # ─── الجودة — `quality:read` / `quality:reprocess` ──────────────
     ("GET", "/quality/integrity/{source_type}"): _needs(Permission.QUALITY_READ),
     ("GET", "/quality/dlq"): _needs(Permission.QUALITY_READ),
@@ -300,6 +335,7 @@ SELF_SERVICE: frozenset[str] = SELF_SERVICE_PATHS
 # اعتماد أصلاً»، وهذه مسارات محمية باعتماد مختلف.
 AGENT_TOKEN_PATHS: frozenset[RouteKey] = frozenset(
     {
+        ("POST", "/ingest/agent/enroll"),
         ("POST", "/ingest/agent/heartbeat"),
         ("POST", "/ingest/agent/batch"),
     }
@@ -675,6 +711,9 @@ def test_soc_admin_is_stopped_only_at_the_two_role_writes(
         ("GET", "/system/stack-overview"),
         ("GET", "/system/metrics"),
         ("GET", "/system/data-lineage"),
+        ("GET", "/data-products/contracts"),
+        ("POST", "/data-products/contracts/{name}/validate"),
+        ("GET", "/data-products/slo"),
     }
 
 
@@ -708,7 +747,13 @@ def test_read_only_reaches_no_route_that_writes(
     assert {
         key for key in reached
         if key[0] in writes
-        and key not in {("POST", "/handoff/replay"), ("POST", "/events/search")}
+        and key not in {
+            ("POST", "/handoff/replay"),
+            ("POST", "/events/search"),
+            ("POST", "/query"),
+            ("POST", "/rules/preview"),
+            ("POST", "/rules/{rule_id}/test"),
+        }
     } == set()
 
 
@@ -730,6 +775,9 @@ def test_the_integrator_reaches_event_read_handoff_read_and_cursor_ack(
     expected_reads.add(("POST", "/handoff/subscriptions/{subscription_id}/cursor"))
     expected_reads.add(("POST", "/handoff/replay"))
     expected_reads.add(("POST", "/events/search"))
+    expected_reads.add(("POST", "/query"))
+    expected_reads.add(("GET", "/query/fields"))
+    expected_reads.add(("GET", "/data-products/handoff/health"))
     assert reached == expected_reads
 
 
@@ -762,7 +810,17 @@ def test_the_analyst_roles_reach_only_read_paths(
                     # تقارير: L2 يملك events:export فيصل إلى كل مسارات التقارير
                     or key[1].startswith("/reports")
                     # بحث منظم عبر POST لكنه قراءة فقط
-                    or key == ("POST", "/events/search")
+                    or key in {
+                        ("POST", "/events/search"),
+                        ("POST", "/query"),
+                        ("GET", "/query/fields"),
+                        ("POST", "/rules/preview"),
+                        ("POST", "/rules/{rule_id}/test"),
+                    }
+                    # قواعد الكشف: قراءة فقط للمحلل
+                    or (key[0] == "GET" and key[1].startswith("/rules"))
+                    # منتج البيانات: بوابة الجودة متاحة بـ quality:read
+                    or key == ("GET", "/data-products/quality-gate")
                 )
             }
         else:
@@ -772,7 +830,14 @@ def test_the_analyst_roles_reach_only_read_paths(
                 if (
                     (key[0] == "GET" and key[1].startswith(("/events", "/assets", "/dashboard")))
                     or key[1].startswith("/alerts")
-                    or key == ("POST", "/events/search")
+                    or key in {
+                        ("POST", "/events/search"),
+                        ("POST", "/query"),
+                        ("GET", "/query/fields"),
+                        ("POST", "/rules/preview"),
+                        ("POST", "/rules/{rule_id}/test"),
+                    }
+                    or (key[0] == "GET" and key[1].startswith("/rules"))
                 )
             }
 

@@ -33,6 +33,7 @@ from .collectors.windows import WindowsEventLogCollector
 from .config import AgentConfig, ConfigError, store_token
 from .discovery import discover_server
 from .network import detect_network, summarize
+from .sources import describe_families
 from .state import StateStore
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,15 @@ class RunStats:
             f"failed={self.batches_failed} lines={self.lines_sent} "
             f"quarantined={self.lines_quarantined}"
         )
+
+
+def _as_batch_list(result: Batch | list[Batch] | None) -> list[Batch]:
+    """Normalize a collector result: one batch, a list of batches, or nothing."""
+    if result is None:
+        return []
+    if isinstance(result, Batch):
+        return [result]
+    return list(result)
 
 
 class AgentRunner:
@@ -304,10 +314,10 @@ class AgentRunner:
             try:
                 batches = collector.collect(self.config.batch_size)
             except Exception as exc:  # a broken collector must not kill the agent
-                logger.exception("collector %s failed: %s", type(collector).__name__, exc)
+                logger.exception("collector %s failed", type(collector).__name__)
                 self.stats.errors.append(f"{type(collector).__name__}: {exc}")
                 continue
-            for batch in batches:
+            for batch in _as_batch_list(batches):
                 self._send_batch(batch)
         return self.stats
 
@@ -318,11 +328,13 @@ class AgentRunner:
                 "'windows' and 'journald' sections in the config"
             )
         logger.info(
-            "agent starting: id=%s host=%s server=%s collectors=%s interval=%ss",
+            "agent starting: id=%s host=%s server=%s collectors=%s families=%s "
+            "interval=%ss",
             self.config.agent_id,
             self.config.hostname,
             self.config.server_url,
             [type(c).__name__ for c in self.collectors],
+            describe_families(self.config),
             self.config.poll_interval_seconds,
         )
         if self.config.server_url.startswith("http://"):
@@ -362,10 +374,10 @@ class AgentRunner:
             for collector in self.collectors:
                 try:
                     batches = collector.collect(self.config.batch_size)
-                except Exception as exc:
-                    logger.exception("collector %s failed: %s", type(collector).__name__, exc)
+                except Exception:
+                    logger.exception("collector %s failed", type(collector).__name__)
                     continue
-                for batch in batches:
+                for batch in _as_batch_list(batches):
                     self._send_batch(batch)
                     sent_this_cycle = True
 
@@ -412,13 +424,19 @@ class AgentRunner:
                 batch.source_name,
             )
             return
+        source_ip = batch.source_ip
+        if not source_ip:
+            snapshot = self.network_snapshot() or {}
+            primary = snapshot.get("primary") if isinstance(snapshot, dict) else None
+            if isinstance(primary, dict):
+                source_ip = str(primary.get("ip") or "") or None
         try:
             result = self.client.send_batch(
                 source_type=batch.source_type,
                 source_name=batch.source_name,
                 lines=batch.lines,
                 original_format=batch.original_format,
-                source_ip=batch.source_ip,
+                source_ip=source_ip,
             )
         except AgentHTTPError as exc:
             self.stats.batches_failed += 1

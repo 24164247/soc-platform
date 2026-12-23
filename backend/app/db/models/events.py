@@ -34,7 +34,6 @@ from typing import Any
 from sqlalchemy import (
     DateTime,
     Index,
-    Integer,
     SmallInteger,
     String,
     Text,
@@ -64,6 +63,13 @@ class NormalizedEvent(BigIntPrimaryKey, CreatedAtMixin, Base):
         # استعلامات "حسب المصدر" في اللوحة والبحث
         Index("ix_normalized_events_source", "source_type", "event_timestamp"),
         Index("ix_normalized_events_severity", "severity"),
+        Index("ix_normalized_events_severity_label", "severity_label"),
+        Index("ix_normalized_events_action", "event_action"),
+        Index("ix_normalized_events_category", "event_category"),
+        Index("ix_normalized_events_outcome", "event_outcome"),
+        Index("ix_normalized_events_username", "username"),
+        Index("ix_normalized_events_quality", "quality_status"),
+        Index("ix_normalized_events_parser", "parser_name"),
         Index("ix_normalized_events_asset", "asset_id"),
         # البحث بالرسالة الأصلية / المطابقة النصية
         Index(
@@ -188,6 +194,7 @@ class RawEvent(BigIntPrimaryKey, CreatedAtMixin, Base):
     __table_args__ = (
         Index("ix_raw_events_received", "received_at"),
         Index("ix_raw_events_source", "source_type", "received_at"),
+        Index("ix_raw_events_source_chain", "source_type", "id"),
         Index("ix_raw_events_status", "processing_status"),
         Index("ix_raw_events_hash", "payload_hash"),
         {"comment": "السجل الخام المحفوظ — يُحفظ قبل التطبيع ولا يُسقط"},
@@ -237,6 +244,10 @@ class RawEvent(BigIntPrimaryKey, CreatedAtMixin, Base):
     payload_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True,
         comment="SHA-256 للحمولة — بصمة السلامة وسلسلة الحشو"
+    )
+    prev_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        comment="بصمة السجل السابق لنفس المصدر — سلسلة hash مترابطة"
     )
     processing_status: Mapped[str] = mapped_column(
         String(24), nullable=False, server_default=text("'received'"),

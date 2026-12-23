@@ -25,12 +25,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated, Generic, TypeVar
+from typing import Annotated
 
 from fastapi import Query
 from pydantic import BaseModel, Field
-
-T = TypeVar("T")
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 100
@@ -91,7 +89,7 @@ class PageParams:
         return f"PageParams(page={self.page}, page_size={self.page_size})"
 
 
-class Page(BaseModel, Generic[T]):
+class Page[T](BaseModel):
     """غلاف استجابة قائمة — الحقول الخمسة المنصوصة في المهمة 48 حرفياً."""
 
     items: list[T] = Field(description="عناصر الصفحة الحالية")

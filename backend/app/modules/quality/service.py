@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -88,10 +89,10 @@ async def reprocess_dlq_record_service(
         return None
     raw = None
     if record.raw_ref:
-        raw_row = await session.execute(
+        raw_row_result = await session.execute(
             select(RawEvent).where(RawEvent.raw_id == record.raw_ref)
         )
-        raw_row = raw_row.scalar_one_or_none()
+        raw_row: RawEvent | None = raw_row_result.scalar_one_or_none()
         if raw_row is not None:
             raw = {
                 "raw_id": raw_row.raw_id,
@@ -221,51 +222,98 @@ def _dlq_to_dict(r: DlqRecord) -> dict[str, Any]:
 
 
 # ─── سلامة السجل الخام — المهمة 44 ────────────────────────────────
+def verify_raw_chain(
+    rows: list[Any],
+    *,
+    previous_payload_hash: str | None = None,
+) -> dict[str, Any]:
+    """يتحقق من بصمة كل سجل ومن ارتباطه بالسجل السابق.
+
+    ``rows`` يجب أن تكون مرتّبة تصاعدياً بالمعرّف. ``previous_payload_hash``
+    هو حمولة السجل الذي يسبق أول صف في النافذة — بدونه لا يمكن إثبات أن
+    أول صف داخل النافذة لم يُقتطع من سلسلته.
+    """
+    valid = 0
+    missing = 0
+    invalid: list[dict[str, Any]] = []
+    chain_broken: list[dict[str, Any]] = []
+    expected_prev = previous_payload_hash
+
+    for row in rows:
+        stored_hash = row.payload_hash
+        if not stored_hash:
+            missing += 1
+        else:
+            digest = hashlib.sha256(row.raw_payload.encode("utf-8")).hexdigest()
+            if digest == stored_hash:
+                valid += 1
+            else:
+                invalid.append(
+                    {
+                        "raw_id": row.raw_id,
+                        "stored_hash": stored_hash,
+                        "computed_hash": digest,
+                    }
+                )
+
+        if row.prev_hash != expected_prev:
+            chain_broken.append(
+                {
+                    "raw_id": row.raw_id,
+                    "stored_prev_hash": row.prev_hash,
+                    "expected_prev_hash": expected_prev,
+                }
+            )
+        expected_prev = stored_hash
+
+    return {
+        "checked": len(rows),
+        "valid": valid,
+        "invalid": len(invalid),
+        "missing_hash": missing,
+        "invalid_samples": invalid[:20],
+        "chain_checked": len(rows),
+        "chain_broken": len(chain_broken),
+        "chain_break_samples": chain_broken[:20],
+        "chain_complete": not invalid and not missing and not chain_broken,
+    }
+
+
 async def integrity_check_service(
     session: AsyncSession,
     source_type: str,
     *,
     limit: int = 500,
 ) -> dict[str, Any]:
-    """يعيد حساب SHA-256 لسجلات خام ويقارنه بالبصمة المخزنة."""
-    import hashlib
-
+    """يعيد حساب SHA-256 ويتحقق من سلسلة ``prev_hash`` لعائلة مصدر."""
+    window = max(1, min(limit, 5000))
     rows = list(
         (
             await session.execute(
                 select(RawEvent)
                 .where(RawEvent.source_type == source_type)
-                .order_by(RawEvent.received_at.desc())
-                .limit(max(1, min(limit, 5000)))
+                .order_by(RawEvent.id.desc())
+                .limit(window)
             )
         )
         .scalars()
         .all()
     )
-    valid = 0
-    missing = 0
-    invalid: list[dict[str, Any]] = []
-    for row in rows:
-        if not row.payload_hash:
-            missing += 1
-            continue
-        digest = hashlib.sha256(row.raw_payload.encode("utf-8")).hexdigest()
-        if digest == row.payload_hash:
-            valid += 1
-        else:
-            invalid.append(
-                {
-                    "raw_id": row.raw_id,
-                    "stored_hash": row.payload_hash,
-                    "computed_hash": digest,
-                }
+    rows.reverse()
+
+    previous_payload_hash = None
+    if rows:
+        previous_payload_hash = (
+            await session.execute(
+                select(RawEvent.payload_hash)
+                .where(
+                    RawEvent.source_type == source_type,
+                    RawEvent.id < rows[0].id,
+                )
+                .order_by(RawEvent.id.desc())
+                .limit(1)
             )
-    return {
-        "source_type": source_type,
-        "checked": len(rows),
-        "valid": valid,
-        "invalid": len(invalid),
-        "missing_hash": missing,
-        "invalid_samples": invalid[:20],
-        "chain_complete": not invalid and not missing,
-    }
+        ).scalar_one_or_none()
+
+    result = verify_raw_chain(rows, previous_payload_hash=previous_payload_hash)
+    return {"source_type": source_type, **result}

@@ -1,0 +1,2024 @@
+{
+  "run": "1220062918-6ece",
+  "prefix": "e2e-1220062918-6ece",
+  "started_at": "2026-12-20T06:29:18.193990+00:00",
+  "steps": {
+    "direct_batches": [
+      {
+        "key": "win-dc01",
+        "label": "Windows Security Event Log (DC01)",
+        "source_type": "windows",
+        "device": "win-dc01.soc.local",
+        "source_ip": "192.168.200.11",
+        "collector_id": "e2e-1220062918-6ece-win-dc01",
+        "file": "windows_security.json",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "windows",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "win-sysmon",
+        "label": "Windows Sysmon (SRV01)",
+        "source_type": "windows",
+        "device": "win-srv01.soc.local",
+        "source_ip": "192.168.200.12",
+        "collector_id": "e2e-1220062918-6ece-win-sysmon",
+        "file": "windows_sysmon.json",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "windows",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "linux-auth",
+        "label": "Linux auth.log (srv-linux-01)",
+        "source_type": "linux",
+        "device": "linux-srv-01.soc.local",
+        "source_ip": "192.168.200.21",
+        "collector_id": "e2e-1220062918-6ece-linux-auth",
+        "file": "linux_auth.log",
+        "lines_sent": 7,
+        "status": 200,
+        "response": {
+          "source_type": "linux",
+          "total_lines": 7,
+          "raw_written": 7,
+          "event_written": 7,
+          "quarantined": 0,
+          "accepted": 7,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "linux-auditd",
+        "label": "Linux auditd (srv-linux-02)",
+        "source_type": "linux",
+        "device": "linux-srv-02.soc.local",
+        "source_ip": "192.168.200.22",
+        "collector_id": "e2e-1220062918-6ece-linux-auditd",
+        "file": "linux_auditd.log",
+        "lines_sent": 8,
+        "status": 200,
+        "response": {
+          "source_type": "linux",
+          "total_lines": 8,
+          "raw_written": 8,
+          "event_written": 8,
+          "quarantined": 0,
+          "accepted": 8,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "cisco-asa",
+        "label": "Cisco ASA / edge router",
+        "source_type": "network_device",
+        "device": "cisco-edge-rtr01.soc.local",
+        "source_ip": "10.10.0.1",
+        "collector_id": "e2e-1220062918-6ece-cisco-asa",
+        "file": "cisco_asa.log",
+        "lines_sent": 5,
+        "status": 200,
+        "response": {
+          "source_type": "network_device",
+          "total_lines": 5,
+          "raw_written": 5,
+          "event_written": 5,
+          "quarantined": 0,
+          "accepted": 5,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "pfsense-net",
+        "label": "pfSense edge (network device)",
+        "source_type": "network_device",
+        "device": "pfsense-edge-01.soc.local",
+        "source_ip": "10.10.0.2",
+        "collector_id": "e2e-1220062918-6ece-pfsense-net",
+        "file": "pfsense.log",
+        "lines_sent": 5,
+        "status": 200,
+        "response": {
+          "source_type": "network_device",
+          "total_lines": 5,
+          "raw_written": 5,
+          "event_written": 5,
+          "quarantined": 0,
+          "accepted": 5,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "fortigate-fw",
+        "label": "FortiGate 100F firewall",
+        "source_type": "firewall",
+        "device": "fortigate-fw01.soc.local",
+        "source_ip": "192.168.1.10",
+        "collector_id": "e2e-1220062918-6ece-fortigate-fw",
+        "file": "fortigate.log",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "firewall",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "pfsense-fw",
+        "label": "pfSense firewall",
+        "source_type": "firewall",
+        "device": "pfsense-fw02.soc.local",
+        "source_ip": "192.168.1.20",
+        "collector_id": "e2e-1220062918-6ece-pfsense-fw",
+        "file": "pfsense.log",
+        "lines_sent": 5,
+        "status": 200,
+        "response": {
+          "source_type": "firewall",
+          "total_lines": 5,
+          "raw_written": 5,
+          "event_written": 5,
+          "quarantined": 0,
+          "accepted": 5,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "nginx-web01",
+        "label": "Nginx access (web01)",
+        "source_type": "web_server",
+        "device": "nginx-web01.soc.local",
+        "source_ip": "192.168.50.11",
+        "collector_id": "e2e-1220062918-6ece-nginx-web01",
+        "file": "nginx_access.log",
+        "lines_sent": 8,
+        "status": 200,
+        "response": {
+          "source_type": "web_server",
+          "total_lines": 8,
+          "raw_written": 8,
+          "event_written": 8,
+          "quarantined": 0,
+          "accepted": 8,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "nginx-web02",
+        "label": "Nginx error (web02)",
+        "source_type": "web_server",
+        "device": "nginx-web02.soc.local",
+        "source_ip": "192.168.50.12",
+        "collector_id": "e2e-1220062918-6ece-nginx-web02",
+        "file": "nginx_error.log",
+        "lines_sent": 3,
+        "status": 200,
+        "response": {
+          "source_type": "web_server",
+          "total_lines": 3,
+          "raw_written": 3,
+          "event_written": 3,
+          "quarantined": 0,
+          "accepted": 3,
+          "alerts": 2,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "apache-web03",
+        "label": "Apache access (web03)",
+        "source_type": "web_server",
+        "device": "apache-web03.soc.local",
+        "source_ip": "192.168.50.13",
+        "collector_id": "e2e-1220062918-6ece-apache-web03",
+        "file": "apache_access.log",
+        "lines_sent": 6,
+        "status": 200,
+        "response": {
+          "source_type": "web_server",
+          "total_lines": 6,
+          "raw_written": 6,
+          "event_written": 6,
+          "quarantined": 0,
+          "accepted": 6,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "app-json",
+        "label": "Application JSON logs",
+        "source_type": "application",
+        "device": "soc-backend-app",
+        "source_ip": "192.168.200.199",
+        "collector_id": "e2e-1220062918-6ece-app-json",
+        "file": "app_json.log",
+        "lines_sent": 5,
+        "status": 200,
+        "response": {
+          "source_type": "application",
+          "total_lines": 5,
+          "raw_written": 5,
+          "event_written": 5,
+          "quarantined": 0,
+          "accepted": 5,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "dns-bind",
+        "label": "BIND DNS server",
+        "source_type": "dns",
+        "device": "dns-bind01.soc.local",
+        "source_ip": "192.168.101.53",
+        "collector_id": "e2e-1220062918-6ece-dns-bind",
+        "file": "dns_bind.log",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "dns",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "dhcp-isc",
+        "label": "ISC DHCP server",
+        "source_type": "dhcp",
+        "device": "dhcp-isc01.soc.local",
+        "source_ip": "192.168.101.61",
+        "collector_id": "e2e-1220062918-6ece-dhcp-isc",
+        "file": "dhcp_isc.log",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "dhcp",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "dhcp-kea",
+        "label": "Kea DHCP server",
+        "source_type": "dhcp",
+        "device": "dhcp-kea02.soc.local",
+        "source_ip": "192.168.101.62",
+        "collector_id": "e2e-1220062918-6ece-dhcp-kea",
+        "file": "dhcp_kea.log",
+        "lines_sent": 2,
+        "status": 200,
+        "response": {
+          "source_type": "dhcp",
+          "total_lines": 2,
+          "raw_written": 2,
+          "event_written": 2,
+          "quarantined": 0,
+          "accepted": 2,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "vpn-openvpn",
+        "label": "OpenVPN gateway",
+        "source_type": "vpn",
+        "device": "vpn-openvpn01.soc.local",
+        "source_ip": "192.168.60.5",
+        "collector_id": "e2e-1220062918-6ece-vpn-openvpn",
+        "file": "vpn_openvpn.log",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "vpn",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      },
+      {
+        "key": "vpn-ipsec",
+        "label": "IPsec VPN gateway",
+        "source_type": "vpn",
+        "device": "vpn-ipsec02.soc.local",
+        "source_ip": "192.168.60.6",
+        "collector_id": "e2e-1220062918-6ece-vpn-ipsec",
+        "file": "vpn_ipsec.log",
+        "lines_sent": 4,
+        "status": 200,
+        "response": {
+          "source_type": "vpn",
+          "total_lines": 4,
+          "raw_written": 4,
+          "event_written": 4,
+          "quarantined": 0,
+          "accepted": 4,
+          "alerts": 0,
+          "failed": 0,
+          "invalid_details": []
+        }
+      }
+    ],
+    "single_raw": {
+      "status": 200,
+      "response": {
+        "source_type": "network_device",
+        "raw_written": 1,
+        "event_written": 1,
+        "quarantined": 0,
+        "accepted": 1,
+        "alerts": 0,
+        "failed": 0,
+        "invalid_details": []
+      }
+    },
+    "manual_pipeline": {
+      "status": 200,
+      "response": {
+        "scanned": 500,
+        "valid": 500,
+        "invalid": 0,
+        "skipped": 0,
+        "failed": 0,
+        "alerts": 0
+      }
+    },
+    "agent_ingestion": [
+      {
+        "agent_id": "e2e-1220062918-6ece-win-agent",
+        "hostname": "E2E-WIN-01",
+        "platform": "windows",
+        "enroll": "ok",
+        "heartbeat_status": 200,
+        "heartbeat_response": {
+          "ok": true,
+          "server_time": "2026-12-20T06:31:12.513349Z",
+          "collector_id": "e2e-1220062918-6ece-win-agent",
+          "sources_declared": 1,
+          "sources_registered": 0,
+          "heartbeat_interval_seconds": 60,
+          "max_batch_records": 500,
+          "network": "ethernet 192.168.200.0/24"
+        },
+        "batches": [
+          {
+            "source_type": "windows",
+            "source_name": "Security",
+            "source_ip": "192.168.200.101",
+            "lines_sent": 4,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:13.052039Z",
+              "total_lines": 4,
+              "raw_written": 4,
+              "accepted": 4,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          }
+        ]
+      },
+      {
+        "agent_id": "e2e-1220062918-6ece-linux-agent",
+        "hostname": "E2E-LINUX-02",
+        "platform": "linux",
+        "enroll": "ok",
+        "heartbeat_status": 200,
+        "heartbeat_response": {
+          "ok": true,
+          "server_time": "2026-12-20T06:31:13.118832Z",
+          "collector_id": "e2e-1220062918-6ece-linux-agent",
+          "sources_declared": 1,
+          "sources_registered": 0,
+          "heartbeat_interval_seconds": 60,
+          "max_batch_records": 500,
+          "network": "ethernet 192.168.200.0/24"
+        },
+        "batches": [
+          {
+            "source_type": "linux",
+            "source_name": "auth.log",
+            "source_ip": "192.168.200.102",
+            "lines_sent": 7,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:14.080973Z",
+              "total_lines": 7,
+              "raw_written": 7,
+              "accepted": 7,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          }
+        ]
+      },
+      {
+        "agent_id": "e2e-1220062918-6ece-syslog-relay",
+        "hostname": "E2E-SYSLOG-LAN",
+        "platform": "win32",
+        "enroll": "ok",
+        "heartbeat_status": 200,
+        "heartbeat_response": {
+          "ok": true,
+          "server_time": "2026-12-20T06:31:14.168549Z",
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "sources_declared": 5,
+          "sources_registered": 0,
+          "heartbeat_interval_seconds": 60,
+          "max_batch_records": 500,
+          "network": "ethernet 192.168.200.0/24"
+        },
+        "batches": [
+          {
+            "source_type": "firewall",
+            "source_name": "FortiGate-100F",
+            "source_ip": "192.168.1.101",
+            "lines_sent": 4,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:14.693203Z",
+              "total_lines": 4,
+              "raw_written": 4,
+              "accepted": 4,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          },
+          {
+            "source_type": "network_device",
+            "source_name": "Cisco-Core-Router",
+            "source_ip": "10.10.0.101",
+            "lines_sent": 5,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:15.412298Z",
+              "total_lines": 5,
+              "raw_written": 5,
+              "accepted": 5,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          },
+          {
+            "source_type": "dns",
+            "source_name": "BIND-DNS-01",
+            "source_ip": "192.168.101.101",
+            "lines_sent": 4,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:16.231057Z",
+              "total_lines": 4,
+              "raw_written": 4,
+              "accepted": 4,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          },
+          {
+            "source_type": "dhcp",
+            "source_name": "Kea-DHCP-02",
+            "source_ip": "192.168.101.102",
+            "lines_sent": 2,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:16.521278Z",
+              "total_lines": 2,
+              "raw_written": 2,
+              "accepted": 2,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          },
+          {
+            "source_type": "vpn",
+            "source_name": "OpenVPN-GW-01",
+            "source_ip": "192.168.60.101",
+            "lines_sent": 4,
+            "status": 200,
+            "response": {
+              "ok": true,
+              "server_time": "2026-12-20T06:31:17.181460Z",
+              "total_lines": 4,
+              "raw_written": 4,
+              "accepted": 4,
+              "quarantined": 0,
+              "failed": 0,
+              "alerts": 0,
+              "invalid_details": []
+            }
+          }
+        ]
+      }
+    ],
+    "native_syslog": {
+      "started": true,
+      "sent": [
+        {
+          "hostname": "e2e-cisco-edge-01",
+          "requested_source_ip": "127.0.0.2",
+          "used_source_ip": "127.0.0.2",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-fortigate-fw-01",
+          "requested_source_ip": "127.0.0.3",
+          "used_source_ip": "127.0.0.3",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-pfsense-fw-02",
+          "requested_source_ip": "127.0.0.4",
+          "used_source_ip": "127.0.0.4",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-bind-dns-01",
+          "requested_source_ip": "127.0.0.5",
+          "used_source_ip": "127.0.0.5",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-kea-dhcp-02",
+          "requested_source_ip": "127.0.0.6",
+          "used_source_ip": "127.0.0.6",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-openvpn-gw-01",
+          "requested_source_ip": "127.0.0.7",
+          "used_source_ip": "127.0.0.7",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-linux-srv-02",
+          "requested_source_ip": "127.0.0.8",
+          "used_source_ip": "127.0.0.8",
+          "transport": "udp"
+        },
+        {
+          "hostname": "e2e-tcp-switch-03",
+          "requested_source_ip": "127.0.0.9",
+          "used_source_ip": "127.0.0.9",
+          "transport": "tcp"
+        }
+      ],
+      "log_tail": "[2026-12-20 09:31:17] SYSLOG LAN collector listening on 0.0.0.0:5514/udp\n[2026-12-20 09:31:17] SYSLOG LAN collector listening on 0.0.0.0:5601/tcp\n[2026-12-20 09:31:17] Forwarding to http://127.0.0.1:8081 as syslog-lan-desktop-sp4om91\n[2026-12-20 09:31:17] Press Ctrl+C to stop.\n[2026-12-20 09:31:18] network_device  e2e-cisco-edge-01              127.0.0.2       lines=1/1\n[2026-12-20 09:31:19] firewall        e2e-fortigate-fw-01            127.0.0.3       lines=1/1\n[2026-12-20 09:31:19] firewall        e2e-pfsense-fw-02              127.0.0.4       lines=1/1\n[2026-12-20 09:31:19] dns             e2e-bind-dns-01                127.0.0.5       lines=1/1\n[2026-12-20 09:31:19] dhcp            e2e-kea-dhcp-02                127.0.0.6       lines=1/1\n[2026-12-20 09:31:20] vpn             e2e-openvpn-gw-01              127.0.0.7       lines=1/1\n[2026-12-20 09:31:20] network_device  e2e-linux-srv-02               127.0.0.8       lines=1/1\n[2026-12-20 09:31:20] network_device  e2e-tcp-switch-03              127.0.0.9       lines=1/1\n",
+      "stdout_tail": "[2026-12-20 09:31:17] SYSLOG LAN collector listening on 0.0.0.0:5514/udp\n[2026-12-20 09:31:17] SYSLOG LAN collector listening on 0.0.0.0:5601/tcp\n[2026-12-20 09:31:17] Forwarding to http://127.0.0.1:8081 as syslog-lan-desktop-sp4om91\n[2026-12-20 09:31:17] Press Ctrl+C to stop.\n[2026-12-20 09:31:18] network_device  e2e-cisco-edge-01              127.0.0.2       lines=1/1\n[2026-12-20 09:31:19] firewall        e2e-fortigate-fw-01            127.0.0.3       lines=1/1\n[2026-12-20 09:31:19] firewall        e2e-pfsense-fw-02              127.0.0.4       lines=1/1\n[2026-12-20 09:31:19] dns             e2e-bind-dns-01                127.0.0.5       lines=1/1\n[2026-12-20 09:31:19] dhcp            e2e-kea-dhcp-02                127.0.0.6       lines=1/1\n[2026-12-20 09:31:20] vpn             e2e-openvpn-gw-01              127.0.0.7       lines=1/1\n[2026-12-20 09:31:20] network_device  e2e-linux-srv-02               127.0.0.8       lines=1/1\n[2026-12-20 09:31:20] network_device  e2e-tcp-switch-03              127.0.0.9       lines=1/1\n"
+    },
+    "database": {
+      "raw_by_collector": [
+        {
+          "collector_id": "e2e-1220062918-6ece-apache-web03",
+          "source_type": "web_server",
+          "raw_count": 6,
+          "normalized_count": 6,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-app-json",
+          "source_type": "application",
+          "raw_count": 5,
+          "normalized_count": 5,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-cisco-asa",
+          "source_type": "network_device",
+          "raw_count": 5,
+          "normalized_count": 5,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-dhcp-isc",
+          "source_type": "dhcp",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-dhcp-kea",
+          "source_type": "dhcp",
+          "raw_count": 2,
+          "normalized_count": 2,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-dns-bind",
+          "source_type": "dns",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-fortigate-fw",
+          "source_type": "firewall",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-agent",
+          "source_type": "linux",
+          "raw_count": 7,
+          "normalized_count": 7,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-auditd",
+          "source_type": "linux",
+          "raw_count": 8,
+          "normalized_count": 8,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-auth",
+          "source_type": "linux",
+          "raw_count": 7,
+          "normalized_count": 7,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-nginx-web01",
+          "source_type": "web_server",
+          "raw_count": 8,
+          "normalized_count": 8,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-nginx-web02",
+          "source_type": "web_server",
+          "raw_count": 3,
+          "normalized_count": 3,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-pfsense-fw",
+          "source_type": "firewall",
+          "raw_count": 5,
+          "normalized_count": 5,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-pfsense-net",
+          "source_type": "network_device",
+          "raw_count": 5,
+          "normalized_count": 5,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-single-raw",
+          "source_type": "network_device",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "dhcp",
+          "raw_count": 2,
+          "normalized_count": 2,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "dns",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "firewall",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "network_device",
+          "raw_count": 5,
+          "normalized_count": 5,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "vpn",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-vpn-ipsec",
+          "source_type": "vpn",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-vpn-openvpn",
+          "source_type": "vpn",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-agent",
+          "source_type": "windows",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-dc01",
+          "source_type": "windows",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-sysmon",
+          "source_type": "windows",
+          "raw_count": 4,
+          "normalized_count": 4,
+          "quarantined_count": 0,
+          "failed_count": 0,
+          "error_count": 0
+        }
+      ],
+      "raw_status": [
+        {
+          "processing_status": "normalized",
+          "n": 113
+        }
+      ],
+      "raw_totals": {
+        "total": 113,
+        "hashed": 113,
+        "chained": 113,
+        "linked": 113
+      },
+      "events_by_collector": [
+        {
+          "collector_id": "e2e-1220062918-6ece-apache-web03",
+          "source_type": "web_server",
+          "event_count": 6,
+          "valid_count": 6,
+          "partial_count": 0,
+          "sample_event_id": "evt-4968bb8ef4ec558197075c893d3d96cc"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-app-json",
+          "source_type": "application",
+          "event_count": 5,
+          "valid_count": 5,
+          "partial_count": 0,
+          "sample_event_id": "evt-3b1ecc13e45f579b9937e1dd28408517"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-cisco-asa",
+          "source_type": "network_device",
+          "event_count": 5,
+          "valid_count": 0,
+          "partial_count": 5,
+          "sample_event_id": "evt-067b9230962b543ba22e5ba21e760353"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-dhcp-isc",
+          "source_type": "dhcp",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-450da371aaf65f9aaa3279a52a49dde4"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-dhcp-kea",
+          "source_type": "dhcp",
+          "event_count": 2,
+          "valid_count": 2,
+          "partial_count": 0,
+          "sample_event_id": "evt-3f2609ba6646536d9ee38fb956e53e84"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-dns-bind",
+          "source_type": "dns",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-406e61bd01555e9283b9983a550329bd"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-fortigate-fw",
+          "source_type": "firewall",
+          "event_count": 4,
+          "valid_count": 0,
+          "partial_count": 4,
+          "sample_event_id": "evt-02e294172d485916b0084cd5ff780cbd"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-agent",
+          "source_type": "linux",
+          "event_count": 7,
+          "valid_count": 6,
+          "partial_count": 1,
+          "sample_event_id": "evt-1da949ecb5df59af95a5cb35cedb05b2"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-auditd",
+          "source_type": "linux",
+          "event_count": 8,
+          "valid_count": 1,
+          "partial_count": 7,
+          "sample_event_id": "evt-21a1d30d64345502acf7b2ae099beed1"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-auth",
+          "source_type": "linux",
+          "event_count": 7,
+          "valid_count": 6,
+          "partial_count": 1,
+          "sample_event_id": "evt-20c811e6314a5e279561619b3f0ba179"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-nginx-web01",
+          "source_type": "web_server",
+          "event_count": 8,
+          "valid_count": 8,
+          "partial_count": 0,
+          "sample_event_id": "evt-18c80c7a4dc45ae9a068d07e81a528b5"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-nginx-web02",
+          "source_type": "web_server",
+          "event_count": 3,
+          "valid_count": 2,
+          "partial_count": 1,
+          "sample_event_id": "evt-1811fb12170d50748f586afd93a89841"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-pfsense-fw",
+          "source_type": "firewall",
+          "event_count": 5,
+          "valid_count": 1,
+          "partial_count": 4,
+          "sample_event_id": "evt-5dfd6657552752358cf38d9892ff9806"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-pfsense-net",
+          "source_type": "network_device",
+          "event_count": 5,
+          "valid_count": 2,
+          "partial_count": 3,
+          "sample_event_id": "evt-389b51e842e2546fbe3c73eebce25bfd"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-single-raw",
+          "source_type": "network_device",
+          "event_count": 1,
+          "valid_count": 0,
+          "partial_count": 1,
+          "sample_event_id": "evt-054f0e45ec745238b928bebbfd960d3e"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "dhcp",
+          "event_count": 2,
+          "valid_count": 2,
+          "partial_count": 0,
+          "sample_event_id": "evt-743524eb7a3753c58eab0da7b1f8b728"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "dns",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-007be69019a35f76b534676338261a2a"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "firewall",
+          "event_count": 4,
+          "valid_count": 0,
+          "partial_count": 4,
+          "sample_event_id": "evt-18db3a1a0b195284afbd197903075a55"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "network_device",
+          "event_count": 5,
+          "valid_count": 0,
+          "partial_count": 5,
+          "sample_event_id": "evt-155f72d73fb4598db8e8e07948895fda"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "source_type": "vpn",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-1d1b0823629d52d688d433d4da3f4547"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-vpn-ipsec",
+          "source_type": "vpn",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-66638f1196b05df9a74ac089d6444316"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-vpn-openvpn",
+          "source_type": "vpn",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-0db93c954bb25c7ba06b4274485317f0"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-agent",
+          "source_type": "windows",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-1bf6ec4fe766527d87d114dc9e68cda7"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-dc01",
+          "source_type": "windows",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-189b135175fd53ef97c987683f332036"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-sysmon",
+          "source_type": "windows",
+          "event_count": 4,
+          "valid_count": 4,
+          "partial_count": 0,
+          "sample_event_id": "evt-d74287ccadab5f38ac752f287c400fc2"
+        }
+      ],
+      "events_by_source": [
+        {
+          "source_type": "linux",
+          "n": 22
+        },
+        {
+          "source_type": "web_server",
+          "n": 17
+        },
+        {
+          "source_type": "network_device",
+          "n": 16
+        },
+        {
+          "source_type": "firewall",
+          "n": 13
+        },
+        {
+          "source_type": "vpn",
+          "n": 12
+        },
+        {
+          "source_type": "windows",
+          "n": 12
+        },
+        {
+          "source_type": "dhcp",
+          "n": 8
+        },
+        {
+          "source_type": "dns",
+          "n": 8
+        },
+        {
+          "source_type": "application",
+          "n": 5
+        }
+      ],
+      "sample_events": [
+        {
+          "source_type": "application",
+          "event_id": "evt-f84a158501a45c4b89d9adc9166cadcc",
+          "raw_ref": "raw-7cc692bf503240cd9b05af14b6ac86a7",
+          "hostname": "soc-backend-app",
+          "source_ip": "10.10.0.7",
+          "event_category": "application",
+          "event_action": null,
+          "event_outcome": "success",
+          "severity": 3,
+          "severity_label": "info",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "{\"timestamp\":\"2026-03-22T09:22:05Z\",\"level\":\"INFO\",\"logger\":\"app.catalog\",\"message\":\"Product updated\",\"user\":\"a.ali\",\"ip\":\"10.10.0.7\",\"app\":\"web-portal\",\"status\":\"success\",\"product_id\":\"P-7714\"}"
+        },
+        {
+          "source_type": "dhcp",
+          "event_id": "evt-8deb6436fb4d543fa1c252374bcb0d68",
+          "raw_ref": "raw-3f37fbedb779451292c7e40db6531074",
+          "hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.101.102",
+          "event_category": "network",
+          "event_action": "dhcp_assignment_failed",
+          "event_outcome": "failure",
+          "severity": 7,
+          "severity_label": "medium",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "2026-11-25 21:05:01.200 WARN  DHCP4_LEASE_DECLINED address 192.168.101.61 hwaddr 00:11:22:33:44:89"
+        },
+        {
+          "source_type": "dns",
+          "event_id": "evt-007be69019a35f76b534676338261a2a",
+          "raw_ref": "raw-1993e0653f824dc7bcd51069da3bd644",
+          "hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.101.52",
+          "event_category": "network",
+          "event_action": "dns_resolution_failed",
+          "event_outcome": "failure",
+          "severity": 6,
+          "severity_label": "low",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "25-Nov-2026 21:05:03.400 client 192.168.101.52#53644 (missing.soc.local): query failed (NXDOMAIN) resolving 'missing.soc.local/A/IN'"
+        },
+        {
+          "source_type": "firewall",
+          "event_id": "evt-d585d9221c5a565c85106ba1b6434de8",
+          "raw_ref": "raw-9bb3c48d042947cb83884fe744f1944f",
+          "hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.1.101",
+          "event_category": "firewall",
+          "event_action": null,
+          "event_outcome": "unknown",
+          "severity": 4,
+          "severity_label": "low",
+          "quality_status": "partial",
+          "parser_name": null,
+          "raw_message": "date=2026-03-22 time=09:19:12 devname=\"FW01\" devid=\"FG100F-ABC\" logid=\"0101039014\" type=\"event\" subtype=\"system\" level=\"warning\" user=\"admin\" ui=\"https\" action=\"login\" status=\"failed\" msg=\"Administrator admin failed to log in from 203.0.113.44\""
+        },
+        {
+          "source_type": "linux",
+          "event_id": "evt-22df32ea7f565c168a6e71cc87d2d6d3",
+          "raw_ref": "raw-399ef1148abb487c9e8331bac3c579a8",
+          "hostname": "E2E-LINUX-02",
+          "source_ip": "192.168.200.102",
+          "event_category": "account",
+          "event_action": "user_account_created",
+          "event_outcome": "success",
+          "severity": 9,
+          "severity_label": "medium",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "Mar 22 09:20:11 srv-linux-01 useradd[2310]: new user: name=backup, UID=1002, GID=1002, home=/home/backup"
+        },
+        {
+          "source_type": "network_device",
+          "event_id": "evt-8bfa2889b5025deca82b25b69160a46e",
+          "raw_ref": "raw-cfba69344e9e45db98b11413f3baa08d",
+          "hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "10.10.0.101",
+          "event_category": "network_device",
+          "event_action": null,
+          "event_outcome": "unknown",
+          "severity": 4,
+          "severity_label": "low",
+          "quality_status": "partial",
+          "parser_name": null,
+          "raw_message": "3 <134>Mar 22 09:18:42 fw-edge-01 %ASA-6-609001: Accessed management server through HTTPS from outside:203.0.113.44/55500 to outside:203.0.113.1/443 for user admin"
+        },
+        {
+          "source_type": "vpn",
+          "event_id": "evt-aa0bc0e9005e596fbe6fe30aa3ed08c5",
+          "raw_ref": "raw-b617f4decfe14fe9ac2d42c45c12e31e",
+          "hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "10.0.0.8",
+          "event_category": "authentication",
+          "event_action": "vpn_session_started",
+          "event_outcome": "success",
+          "severity": 5,
+          "severity_label": "low",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "Nov 25 21:05:03 vpn01 openvpn[1234]: 10.0.0.8:52347 Initialization Sequence Completed"
+        },
+        {
+          "source_type": "web_server",
+          "event_id": "evt-4968bb8ef4ec558197075c893d3d96cc",
+          "raw_ref": "raw-c2710b55b05f47d299aa02c9c865d745",
+          "hostname": "apache-web03.soc.local",
+          "source_ip": "10.10.10.20",
+          "event_category": "web",
+          "event_action": "http_request",
+          "event_outcome": "success",
+          "severity": 4,
+          "severity_label": "low",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "10.10.10.20 - - [22/Mar/2026:09:19:00 +0000] \"GET /status.php HTTP/1.1\" 200 321 \"-\" \"Go-http-client/1.1\""
+        },
+        {
+          "source_type": "windows",
+          "event_id": "evt-2f5868d45e6c59f1bb572c475ca2180e",
+          "raw_ref": "raw-37c9b61363e149da85c6e9f1bd3c03ce",
+          "hostname": "srv-win-01",
+          "source_ip": "10.10.0.7",
+          "event_category": "account",
+          "event_action": "user_account_created",
+          "event_outcome": "success",
+          "severity": 9,
+          "severity_label": "medium",
+          "quality_status": "complete",
+          "parser_name": null,
+          "raw_message": "{\"EventID\": 4720, \"Timestamp\": \"2026-03-22T09:20:11.003Z\", \"Computer\": \"srv-win-01\", \"Channel\": \"Security\", \"User\": \"CORP\\\\a.ali\", \"Source_IP\": \"10.10.0.7\", \"Target_User\": \"CORP\\\\backup\", \"LogonType\": 2, \"Status\": \"0x0\", \"Message\": \"A user account was created. Subject: Security ID: S-1-5-21-3708247782-2840887881-3340007485-1123, Account Name: a.ali, Account Domain: CORP, Logon ID: 0x2A1B3C. New Account: Security ID: S-1-5-21-3708247782-2840887881-3340007485-1152, Account Name: backup, Account Domain: CORP. Attributes: SAM Account Name: backup, Display Name: Backup Service Account, User Principal Name: backup@corp.local, Home Directory: (null), Home Drive: (null), User Account Control: 0x21000.\"}"
+        }
+      ],
+      "alerts": [],
+      "raw_samples": [
+        {
+          "raw_id": "raw-7cc692bf503240cd9b05af14b6ac86a7",
+          "source_type": "application",
+          "source_name": "app json",
+          "source_hostname": "soc-backend-app",
+          "source_ip": "192.168.200.199",
+          "collector_id": "e2e-1220062918-6ece-app-json",
+          "collector_type": "manual",
+          "processing_status": "normalized",
+          "payload_format": "json"
+        },
+        {
+          "raw_id": "raw-3f37fbedb779451292c7e40db6531074",
+          "source_type": "dhcp",
+          "source_name": "Kea-DHCP-02",
+          "source_hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.101.102",
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "syslog_rfc3164"
+        },
+        {
+          "raw_id": "raw-1993e0653f824dc7bcd51069da3bd644",
+          "source_type": "dns",
+          "source_name": "BIND-DNS-01",
+          "source_hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.101.101",
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "syslog_rfc3164"
+        },
+        {
+          "raw_id": "raw-9bb3c48d042947cb83884fe744f1944f",
+          "source_type": "firewall",
+          "source_name": "FortiGate-100F",
+          "source_hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.1.101",
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "syslog_rfc3164"
+        },
+        {
+          "raw_id": "raw-399ef1148abb487c9e8331bac3c579a8",
+          "source_type": "linux",
+          "source_name": "auth.log",
+          "source_hostname": "E2E-LINUX-02",
+          "source_ip": "192.168.200.102",
+          "collector_id": "e2e-1220062918-6ece-linux-agent",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "syslog_rfc3164"
+        },
+        {
+          "raw_id": "raw-cfba69344e9e45db98b11413f3baa08d",
+          "source_type": "network_device",
+          "source_name": "Cisco-Core-Router",
+          "source_hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "10.10.0.101",
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "syslog_rfc3164"
+        },
+        {
+          "raw_id": "raw-b617f4decfe14fe9ac2d42c45c12e31e",
+          "source_type": "vpn",
+          "source_name": "OpenVPN-GW-01",
+          "source_hostname": "E2E-SYSLOG-LAN",
+          "source_ip": "192.168.60.101",
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "syslog_rfc3164"
+        },
+        {
+          "raw_id": "raw-c2710b55b05f47d299aa02c9c865d745",
+          "source_type": "web_server",
+          "source_name": "Apache access",
+          "source_hostname": "apache-web03.soc.local",
+          "source_ip": "192.168.50.13",
+          "collector_id": "e2e-1220062918-6ece-apache-web03",
+          "collector_type": "manual",
+          "processing_status": "normalized",
+          "payload_format": "plain"
+        },
+        {
+          "raw_id": "raw-77ed3ba3d14c47c29cddf20d3562ef89",
+          "source_type": "windows",
+          "source_name": "Security",
+          "source_hostname": "E2E-WIN-01",
+          "source_ip": "192.168.200.101",
+          "collector_id": "e2e-1220062918-6ece-win-agent",
+          "collector_type": "api_push",
+          "processing_status": "normalized",
+          "payload_format": "json"
+        }
+      ],
+      "native_rows": [
+        {
+          "device": "e2e-bind-dns-01",
+          "source_type": "dns",
+          "source_ip": "127.0.0.5",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-cisco-edge-01",
+          "source_type": "network_device",
+          "source_ip": "127.0.0.2",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-fortigate-fw-01",
+          "source_type": "firewall",
+          "source_ip": "127.0.0.3",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-kea-dhcp-02",
+          "source_type": "dhcp",
+          "source_ip": "127.0.0.6",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-linux-srv-02",
+          "source_type": "network_device",
+          "source_ip": "127.0.0.8",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-openvpn-gw-01",
+          "source_type": "vpn",
+          "source_ip": "127.0.0.7",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-pfsense-fw-02",
+          "source_type": "firewall",
+          "source_ip": "127.0.0.4",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        },
+        {
+          "device": "e2e-tcp-switch-03",
+          "source_type": "network_device",
+          "source_ip": "127.0.0.9",
+          "raw_count": 1,
+          "normalized_count": 1,
+          "quarantined_count": 0,
+          "collector_id": "syslog-lan-desktop-sp4om91"
+        }
+      ],
+      "native_events": [
+        {
+          "collector_id": "syslog-lan-desktop-sp4om91",
+          "source_type": "dhcp",
+          "event_count": 1,
+          "sample_event_id": "evt-949f0ebdecab575c88468a86217bd45a",
+          "sample_raw_ref": "raw-85c524803b6c4a61a52af4d6cc1b6ab6",
+          "sample_action": "dhcp_lease",
+          "sample_hostname": "DESKTOP-SP4OM91"
+        },
+        {
+          "collector_id": "syslog-lan-desktop-sp4om91",
+          "source_type": "dns",
+          "event_count": 1,
+          "sample_event_id": "evt-2b1b9fce8d70560f82d8344d76e0d24a",
+          "sample_raw_ref": "raw-d431e2c5beda40a09996b51b91536b26",
+          "sample_action": "dns_query",
+          "sample_hostname": "DESKTOP-SP4OM91"
+        },
+        {
+          "collector_id": "syslog-lan-desktop-sp4om91",
+          "source_type": "firewall",
+          "event_count": 2,
+          "sample_event_id": "evt-8e1f9ddfdaf45d87b52f3acbbbffd71b",
+          "sample_raw_ref": "raw-12c6d85798df401eb4835e8bce7f63bf",
+          "sample_action": null,
+          "sample_hostname": "DESKTOP-SP4OM91"
+        },
+        {
+          "collector_id": "syslog-lan-desktop-sp4om91",
+          "source_type": "network_device",
+          "event_count": 3,
+          "sample_event_id": "evt-c1ef3094d11f56c8b5c9d905d36246b4",
+          "sample_raw_ref": "raw-22272e7905b94c4c940334c7c2ade6a5",
+          "sample_action": "authentication_failure",
+          "sample_hostname": "DESKTOP-SP4OM91"
+        },
+        {
+          "collector_id": "syslog-lan-desktop-sp4om91",
+          "source_type": "vpn",
+          "event_count": 1,
+          "sample_event_id": "evt-1cc6a242567a50c2a28e1082b30414d3",
+          "sample_raw_ref": "raw-ac266f746a844d138f1f37ef7d4e5869",
+          "sample_action": "vpn_session_started",
+          "sample_hostname": "DESKTOP-SP4OM91"
+        }
+      ],
+      "collector_rows": [
+        {
+          "collector_id": "e2e-1220062918-6ece-linux-agent",
+          "name": "E2E E2E-LINUX-02",
+          "host": "E2E-LINUX-02",
+          "status": "active",
+          "last_heartbeat": "2026-12-20 06:31:14.073614+00:00",
+          "notes": "SIME endpoint agent | network=ethernet | ip=192.168.200.100 | range=192.168.200.0/24 | interface=eth0"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-syslog-relay",
+          "name": "E2E E2E-SYSLOG-LAN",
+          "host": "E2E-SYSLOG-LAN",
+          "status": "active",
+          "last_heartbeat": "2026-12-20 06:31:17.083291+00:00",
+          "notes": "SIME endpoint agent | network=ethernet | ip=192.168.200.100 | range=192.168.200.0/24 | interface=eth0"
+        },
+        {
+          "collector_id": "e2e-1220062918-6ece-win-agent",
+          "name": "E2E E2E-WIN-01",
+          "host": "E2E-WIN-01",
+          "status": "active",
+          "last_heartbeat": "2026-12-20 06:31:13.044933+00:00",
+          "notes": "SIME endpoint agent | network=ethernet | ip=192.168.200.100 | range=192.168.200.0/24 | interface=eth0"
+        },
+        {
+          "collector_id": "syslog-lan-desktop-sp4om91",
+          "name": "SYSLOG-LAN collector",
+          "host": "DESKTOP-SP4OM91",
+          "status": "active",
+          "last_heartbeat": "2026-12-20 06:31:20.618802+00:00",
+          "notes": "SIME endpoint agent"
+        }
+      ],
+      "source_registry": [
+        {
+          "total_sources": 49,
+          "e2e_sources": 0
+        }
+      ],
+      "expected_by_collector": {
+        "e2e-1220062918-6ece-win-dc01": 4,
+        "e2e-1220062918-6ece-win-sysmon": 4,
+        "e2e-1220062918-6ece-linux-auth": 7,
+        "e2e-1220062918-6ece-linux-auditd": 8,
+        "e2e-1220062918-6ece-cisco-asa": 5,
+        "e2e-1220062918-6ece-pfsense-net": 5,
+        "e2e-1220062918-6ece-fortigate-fw": 4,
+        "e2e-1220062918-6ece-pfsense-fw": 5,
+        "e2e-1220062918-6ece-nginx-web01": 8,
+        "e2e-1220062918-6ece-nginx-web02": 3,
+        "e2e-1220062918-6ece-apache-web03": 6,
+        "e2e-1220062918-6ece-app-json": 5,
+        "e2e-1220062918-6ece-dns-bind": 4,
+        "e2e-1220062918-6ece-dhcp-isc": 4,
+        "e2e-1220062918-6ece-dhcp-kea": 2,
+        "e2e-1220062918-6ece-vpn-openvpn": 4,
+        "e2e-1220062918-6ece-vpn-ipsec": 4,
+        "e2e-1220062918-6ece-single-raw": 1,
+        "e2e-1220062918-6ece-win-agent": 4,
+        "e2e-1220062918-6ece-linux-agent": 7,
+        "e2e-1220062918-6ece-syslog-relay": 19
+      }
+    },
+    "api_checks": {
+      "events": [
+        {
+          "source_type": "application",
+          "event_id": "evt-f84a158501a45c4b89d9adc9166cadcc",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "dhcp",
+          "event_id": "evt-8deb6436fb4d543fa1c252374bcb0d68",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "dns",
+          "event_id": "evt-007be69019a35f76b534676338261a2a",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "firewall",
+          "event_id": "evt-d585d9221c5a565c85106ba1b6434de8",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "linux",
+          "event_id": "evt-22df32ea7f565c168a6e71cc87d2d6d3",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "network_device",
+          "event_id": "evt-8bfa2889b5025deca82b25b69160a46e",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "vpn",
+          "event_id": "evt-aa0bc0e9005e596fbe6fe30aa3ed08c5",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "web_server",
+          "event_id": "evt-4968bb8ef4ec558197075c893d3d96cc",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "windows",
+          "event_id": "evt-2f5868d45e6c59f1bb572c475ca2180e",
+          "status": 200,
+          "ok": true
+        }
+      ],
+      "raw": [
+        {
+          "source_type": "application",
+          "raw_ref": "raw-7cc692bf503240cd9b05af14b6ac86a7",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "dhcp",
+          "raw_ref": "raw-3f37fbedb779451292c7e40db6531074",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "dns",
+          "raw_ref": "raw-1993e0653f824dc7bcd51069da3bd644",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "firewall",
+          "raw_ref": "raw-9bb3c48d042947cb83884fe744f1944f",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "linux",
+          "raw_ref": "raw-399ef1148abb487c9e8331bac3c579a8",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "network_device",
+          "raw_ref": "raw-cfba69344e9e45db98b11413f3baa08d",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "vpn",
+          "raw_ref": "raw-b617f4decfe14fe9ac2d42c45c12e31e",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "web_server",
+          "raw_ref": "raw-c2710b55b05f47d299aa02c9c865d745",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "source_type": "windows",
+          "raw_ref": "raw-37c9b61363e149da85c6e9f1bd3c03ce",
+          "status": 200,
+          "ok": true
+        }
+      ],
+      "query": [
+        {
+          "source_type": "application",
+          "event_id": "evt-f84a158501a45c4b89d9adc9166cadcc",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "dhcp",
+          "event_id": "evt-8deb6436fb4d543fa1c252374bcb0d68",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "dns",
+          "event_id": "evt-007be69019a35f76b534676338261a2a",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "firewall",
+          "event_id": "evt-d585d9221c5a565c85106ba1b6434de8",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "linux",
+          "event_id": "evt-22df32ea7f565c168a6e71cc87d2d6d3",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "network_device",
+          "event_id": "evt-8bfa2889b5025deca82b25b69160a46e",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "vpn",
+          "event_id": "evt-aa0bc0e9005e596fbe6fe30aa3ed08c5",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "web_server",
+          "event_id": "evt-4968bb8ef4ec558197075c893d3d96cc",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        },
+        {
+          "source_type": "windows",
+          "event_id": "evt-2f5868d45e6c59f1bb572c475ca2180e",
+          "status": 200,
+          "total": 1,
+          "returned": 1,
+          "ok": true
+        }
+      ],
+      "integrity": [
+        {
+          "source_type": "windows",
+          "status": 200,
+          "body": {
+            "source_type": "windows",
+            "checked": 500,
+            "valid": 500,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 500,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "linux",
+          "status": 200,
+          "body": {
+            "source_type": "linux",
+            "checked": 500,
+            "valid": 500,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 500,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "network_device",
+          "status": 200,
+          "body": {
+            "source_type": "network_device",
+            "checked": 152,
+            "valid": 117,
+            "invalid": 35,
+            "missing_hash": 0,
+            "invalid_samples": [
+              {
+                "raw_id": "cb28c16f5c405ae9cb80c6d5a95a27a6e9d622482b92f2c15c8919c850c43f5b",
+                "stored_hash": "16ae061e4bf392c98c7b0b9ed22bd0152a58788750127113896b50e515225724",
+                "computed_hash": "a26160bf747f5623ee9a223694699aae80c4c08d6acb6fcf708064ab2b729660"
+              },
+              {
+                "raw_id": "8b69f62fe026be2c9199d97188488484bbe7f8e8514fb4dcfc42713b1e77139a",
+                "stored_hash": "07e10c1386d8b62a6475034b8bb04bd2cb8359f597354d5b3c811ee6b39c2ef3",
+                "computed_hash": "e1e7d9da54461a25d324f365292b8b46a43ae8f7083152e7df07fb446ff2cf80"
+              },
+              {
+                "raw_id": "79c3a97ff0046ce938f5b49ef895243bd41069b580dcd6f732e82b20f2c481ed",
+                "stored_hash": "e545f2b8cab5cef2509a64de97580794856b53df561ae7c2ad57d370cb485674",
+                "computed_hash": "c9d19bd97a514af2a4a80f72c41ee823f1c6020bedfefeb1421528a7d7beb3c5"
+              },
+              {
+                "raw_id": "3b01fbb535eefc81c5a0c8282b62a626cfa3964ce3347d6b06d7f07a0cf7a773",
+                "stored_hash": "6f9cca3ac21f01d58f10e8fea50715da2bb8aa5351289bb1b3704eba5eaea52f",
+                "computed_hash": "e708e165ea720911b62eb2deb969663f1ed2418f7c3cc405f0d5e89e6b957e8a"
+              },
+              {
+                "raw_id": "5157873250bf3c322c5e47cf962d4045596a1d830bdb1c09e5c4b2d19ab3a6c4",
+                "stored_hash": "e120ed7bda46479eb8da3c84887162140cac809638acd11f1a960a86b65479cf",
+                "computed_hash": "070db109940fe9c9e15c1839a24075027874b3fea8ea271a8022bace538241ee"
+              },
+              {
+                "raw_id": "847239ad8c83054b45ee68add95633466a746935cce8152487696fcce88f790f",
+                "stored_hash": "8c8a0889efb594dd9a44364e8a5a131af8ace2cb17cc7ea041dfac450df2260a",
+                "computed_hash": "78ca66a623fe356f87c3e8df4e9c6c8d7229c0e8c99f8455cca83ee2c3b54b6f"
+              },
+              {
+                "raw_id": "7e16cce41c2d807c618ba6d094349d471e95bace2ec3c83301153fbf1d214091",
+                "stored_hash": "e4e6a2e2354051f0c4a76bc9c2c083fcb468d6ab78548d34a1dc43a7c1ff6f6e",
+                "computed_hash": "5f81ad7031d371dcb0ebd5b1d865ccb0015cd3df67a71dec1aa3ceb691523f25"
+              },
+              {
+                "raw_id": "4197600c8fdff3b50b92549f6895989981114223b0ea528cc91a9b4dafdf2ed9",
+                "stored_hash": "806bcd473c789d86d33f62c2992908abeb2dae54c91a880720644652e646b097",
+                "computed_hash": "f267d7e26dd72f50bd6b7c2ebc60e9843e36696693206d0a1ca9907996027b5d"
+              },
+              {
+                "raw_id": "eeac03cbc7a10eeea940c88d31683ccdae03a2366f5113e49862a889d60f6fa0",
+                "stored_hash": "04e5668f45b67fcad8ea94ab052830cec5a2c91c7189c92ddf190d33c80897f2",
+                "computed_hash": "0887c58ad10e058a617de67ab10a560b068b64227b6cca2396e7df61321e9ab3"
+              },
+              {
+                "raw_id": "8de22d2e2885bd154b2cc332486da31f4eb630e76784326f4fe6bad44dcafd09",
+                "stored_hash": "7cf94ab2e066860f26c72863a5580583f552563b85bf1ec90d3fc22b0f3bef52",
+                "computed_hash": "ddfed45c914c36ad3c7f24a4008bbd1f8d319b74433ac6b32e5d27889c3341f9"
+              },
+              {
+                "raw_id": "d45cb64d22d4181317aa23df6c6700f190df5f08552d4e660551764a1f2e529e",
+                "stored_hash": "2718c8ad48d1e4c8db12e1fff48f99916dbba84739a3533a94a3821ccd1e1ee3",
+                "computed_hash": "3ec84b495208c76e15ce0258653b3fd4ef674ef232dac0fe096737bdaa24ea72"
+              },
+              {
+                "raw_id": "18ef5904deb9bb4c98a2f7121a75986c4f98662938b3e99614e7c1c4600946f3",
+                "stored_hash": "1b8723fd2e0585528c721cca36642a040d9371e2490e39d50e6f4b3f582be77f",
+                "computed_hash": "4bbdddcfff44eea857537c985b6e9e86b24d1a6f94271b3037bcdd3b285c0f0a"
+              },
+              {
+                "raw_id": "8e146dbfa16e319b270dd4ff65fa3cf2bcef26fbb7b476c901284f747e038091",
+                "stored_hash": "59f7656ce944f579dd14d8a82573a49c13125e0de11b4db38634f012008c4f62",
+                "computed_hash": "10bad452d8deb5097a2990c89adba7462d7f237002cb4b962a593c74ccf7d02c"
+              },
+              {
+                "raw_id": "08fb6f4196331f4670fc70029962e0145674b2bf31e70bf93f30534af0bfb7cc",
+                "stored_hash": "51b00614390b7b6c34da1cd39328d68c5560acc311b1153f972e64d8784650c1",
+                "computed_hash": "b0a5171c70959153e20792e4cfa6ff1dd721c9190ea9636d79c5b142b0b8e721"
+              },
+              {
+                "raw_id": "53f1ea9350890f47eed43d6efd9b20f59898a772927e7abff505de147f01dcc6",
+                "stored_hash": "aeb86d674501043fbb5eef24471d9eeb424ec8ad146ba0eb326cf83f0b1c9697",
+                "computed_hash": "e40bab32411850341d5639e0e65342ce6347ab82f4363b9aa2603e1bbe56c29b"
+              },
+              {
+                "raw_id": "a77febf5e2c1bbadf1ed858313aa1456403a66df001e80cea6160192f7b2887e",
+                "stored_hash": "42b172562ad397ecbd499f2fde37aba07e66fa2e88daffd851de1683f372e72a",
+                "computed_hash": "c05347c9664b96be43003ff9da81441f9e231bdbc8a0741cae8e482e5fcedfc0"
+              },
+              {
+                "raw_id": "3aedda358ab37394ecce9804760ae8164953d162e9edefc0647a2302d6adf9d6",
+                "stored_hash": "39159f89367608baf0a38db81a93bba35cb709e5cece43ba108bfa10805da2d9",
+                "computed_hash": "8d649d24949cafccea5f968a4117b568b6849fa162ad3945909f11e7f143aba1"
+              },
+              {
+                "raw_id": "0e4445312abd7d49278a6c79243aceff07bf6aaaa429a9c0f55d2f2b049647b6",
+                "stored_hash": "a81e87a316a97db39bff34f28e4ddcb1d30c2067c678bad78ab949af15c14948",
+                "computed_hash": "fc51f3de57eb01a99991c78b17507808b4bce23cd2b2d72adb01dfed38cb3696"
+              },
+              {
+                "raw_id": "8618eaaf2928b37786b0590fd9fbfbebcb5044b38bd5a175d553d1dc92d7cfce",
+                "stored_hash": "06f8a50e9fb7499df373f3a59f55fce353a14461ae2a4c07574a23d7b1d269f6",
+                "computed_hash": "3da22cdfac3da5782841cb4a5b9283036a4de9e9ef539a55302df50e5c24727a"
+              },
+              {
+                "raw_id": "94352082964e3968fdaa6bc37687addd28be7bdf13c588bee40ceb7469b900e7",
+                "stored_hash": "d364e2c0aa39e53029466f2ce8f8a97ebb95f25af6217b0c54483c286b094bb7",
+                "computed_hash": "fea330fc57873a0e42c946ce1fca0630a74fba824f23f4dd09727d80320fa798"
+              }
+            ],
+            "chain_checked": 152,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": false
+          }
+        },
+        {
+          "source_type": "firewall",
+          "status": 200,
+          "body": {
+            "source_type": "firewall",
+            "checked": 500,
+            "valid": 500,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 500,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "web_server",
+          "status": 200,
+          "body": {
+            "source_type": "web_server",
+            "checked": 124,
+            "valid": 124,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 124,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "application",
+          "status": 200,
+          "body": {
+            "source_type": "application",
+            "checked": 444,
+            "valid": 444,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 444,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "dns",
+          "status": 200,
+          "body": {
+            "source_type": "dns",
+            "checked": 39,
+            "valid": 39,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 39,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "dhcp",
+          "status": 200,
+          "body": {
+            "source_type": "dhcp",
+            "checked": 44,
+            "valid": 44,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 44,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        },
+        {
+          "source_type": "vpn",
+          "status": 200,
+          "body": {
+            "source_type": "vpn",
+            "checked": 60,
+            "valid": 60,
+            "invalid": 0,
+            "missing_hash": 0,
+            "invalid_samples": [],
+            "chain_checked": 60,
+            "chain_broken": 0,
+            "chain_break_samples": [],
+            "chain_complete": true
+          }
+        }
+      ]
+    },
+    "elasticsearch": {
+      "raw": 121,
+      "events": 121,
+      "raw_ids_checked": 121,
+      "event_ids_checked": 121
+    }
+  },
+  "errors": [],
+  "api_health": {
+    "status": 200,
+    "body": {
+      "status": "alive",
+      "service": "SOC Platform API",
+      "version": "0.1.0",
+      "timestamp": "2026-12-20T06:29:18.978215Z"
+    }
+  },
+  "agent_health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "service": "sime-agent-ingest",
+      "version": "0.1.0",
+      "agent_ingest_enabled": true,
+      "agent_ingest_configured": true,
+      "agent_ingest_enrollment": true
+    }
+  },
+  "temp_user": {
+    "id": "01a29223-f315-72fa-bfec-2eb1ab85ddfe",
+    "username": "e2e_verify_1220062918_6ece"
+  },
+  "login": {
+    "status": 200
+  },
+  "ok": true,
+  "cleanup_user_delete": {
+    "status": 409
+  }
+}

@@ -1,6 +1,7 @@
 export function createCsv(headers: string[], rows: Array<Array<string | number | null | undefined>>): string {
   const cell = (value: string | number | null | undefined): string => {
     const text = String(value ?? '')
+    // eslint-disable-next-line no-control-regex -- control chars are the CSV injection vector
     const safeText = /^[\u0000-\u0020]*[=+\-@]/.test(text) ? `'${text}` : text
     return `"${safeText.replace(/"/g, '""')}"`
   }

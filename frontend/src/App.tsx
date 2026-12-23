@@ -8,10 +8,12 @@ import { SourcesPage } from './pages/SourcesPage'
 import { DiscoveryPage } from './pages/DiscoveryPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EventsPage } from './pages/EventsPage'
+import { QueryPage } from './pages/QueryPage'
 import { LoginPage } from './pages/LoginPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { AlertsPage } from './pages/AlertsPage'
+import { RulesPage } from './pages/RulesPage'
 import { AssetsPage } from './pages/AssetsPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -54,7 +56,9 @@ export default function App() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/events" element={<EventsPage />} />
+            <Route path="/query" element={<QueryPage />} />
             <Route path="/alerts" element={<AlertsPage />} />
+            <Route path="/rules" element={<RulesPage />} />
             <Route path="/assets" element={<AssetsPage />} />
             <Route path="/sources" element={<SourcesPage />} />
             <Route path="/discovery" element={<DiscoveryPage />} />

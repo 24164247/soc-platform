@@ -19,9 +19,9 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import datetime
-from typing import cast
+from typing import Any, cast
 
-from sqlalchemy import Select, bindparam, func, or_, select, text, update
+from sqlalchemy import Select, bindparam, delete, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import SystemRole
@@ -54,13 +54,13 @@ def _like_pattern(term: str) -> str:
 # القراءة
 # ═══════════════════════════════════════════════════════════════════
 def _apply_filters(
-    statement: Select[tuple[User]],
+    statement: Select[Any],
     *,
     search: str | None,
     is_active: bool | None,
     is_locked: bool | None,
     role_id: uuid.UUID | None,
-) -> Select[tuple[User]]:
+) -> Select[Any]:
     """المرشّحات في موضع واحد — لأن العدّ والجلب يجب أن يتطابقا.
 
     ⚠️ تكرار المرشّحات في استعلامين (واحد للصفوف وآخر للعدّ) هو الخطأ الذي
@@ -102,7 +102,7 @@ async def list_users(
     limit: int = 50,
 ) -> tuple[list[User], int]:
     """صفحة مستخدمين + العدد الكلّي المطابق للمرشّحات."""
-    filters = {
+    filters: dict[str, Any] = {
         "search": search,
         "is_active": is_active,
         "is_locked": is_locked,
@@ -273,7 +273,7 @@ async def set_user_roles(
     و`granted_by` يُحدَّث مع كل منح جديد: بعد استبدال الأدوار يصبح المنح
     الأخير هو الوصف الصادق لمن يملكها الآن.
     """
-    await session.execute(UserRole.__table__.delete().where(UserRole.user_id == user_id))
+    await session.execute(delete(UserRole).where(UserRole.user_id == user_id))
     if not role_ids:
         return
 
@@ -328,7 +328,7 @@ async def revoke_all_sessions(
         .where(LoginSession.user_id == user_id, LoginSession.revoked_at.is_(None))
         .values(revoked_at=now)
     )
-    return int(result.rowcount or 0)
+    return int(getattr(result, "rowcount", 0) or 0)
 
 
 async def count_active_super_admins(

@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -26,6 +27,7 @@ from urllib.parse import urlsplit
 
 from . import AGENT_NAME, __version__
 from .config import AgentConfig, credentials_path
+from .sources import describe_families, source_family_counts
 
 LINUX_SERVICE = "sime-agent"
 WINDOWS_TASK = "SIME Agent"
@@ -203,7 +205,7 @@ def _iso_from_mtime(value: float | None) -> str | None:
 
 def _source_count(config: AgentConfig) -> int:
     count = len(config.files)
-    if config.journald.enabled:
+    if config.journald.enabled and os.name != "nt" and shutil.which("journalctl"):
         count += 1
     if os.name == "nt" and config.windows.enabled:
         count += len(config.windows.channels)
@@ -334,6 +336,7 @@ def collect_status(config: AgentConfig) -> dict[str, Any]:
     )
     log_age = int(time.time() - log_mtime) if log_mtime else None
     sources = _source_count(config)
+    families = source_family_counts(config)
     return {
         "name": AGENT_NAME,
         "version": __version__,
@@ -357,6 +360,8 @@ def collect_status(config: AgentConfig) -> dict[str, Any]:
         },
         "collection": {
             "sources": sources,
+            "source_families": families,
+            "families_text": describe_families(config),
             "checkpoints": checkpoints["count"],
             "source_positions": checkpoints["sources"],
             "last_heartbeat": last_heartbeat,
@@ -368,6 +373,8 @@ def collect_status(config: AgentConfig) -> dict[str, Any]:
         },
         "enrolled": enrolled,
         "sources": sources,
+        "source_families": families,
+        "families_text": describe_families(config),
         "last_heartbeat": last_heartbeat,
         "last_log_line": last_line,
         "state_updated_at": _iso_from_mtime(state_mtime),
@@ -392,6 +399,7 @@ def status_lines(status: dict[str, Any]) -> list[str]:
         f"الخادم        : {agent.get('server_url')}",
         f"منضَمّ        : {'نعم' if status.get('enrolled') else 'لا'}",
         f"المصادر       : {status.get('sources')}",
+        f"عائلات المصادر : {status.get('families_text') or '—'}",
         f"آخر نبضة      : {status.get('last_heartbeat') or 'لا يوجد بعد'}",
         f"آخر سطر سجل   : {status.get('last_log_line') or 'لا يوجد'}",
         f"تحكم محلي     : {'متاح' if service.get('can_control') else 'يتطلب صلاحية إدارية'}",

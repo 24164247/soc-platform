@@ -99,7 +99,7 @@ def test_the_generated_directory_is_the_one_the_application_uses() -> None:
     بلا هذا، كان يمكن أن يتطابق الاختبار مع ملفات في مسار، ويكتب الأمر في
     مسار آخر — فيمرّ الفحص أخضر والملفات المُنتَجة لا يراها أحد.
     """
-    assert _AUTH_DIR == get_settings().authentication_dir
+    assert get_settings().authentication_dir == _AUTH_DIR
 
 
 def test_all_policy_files_live_under_the_authenticated_directory() -> None:

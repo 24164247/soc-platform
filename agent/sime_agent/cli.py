@@ -19,6 +19,7 @@ from .config import (
 from .discovery import discover_server
 from .network import summarize
 from .runner import AgentRunner
+from .sources import describe_families, source_family_counts
 
 
 def _add_common_options(parser: argparse.ArgumentParser) -> None:
@@ -27,6 +28,20 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--token", help="agent token (same as SIME_AGENT_TOKEN on the server)")
     parser.add_argument("--agent-id", help="stable agent id, defaults to sime-<hostname>")
     parser.add_argument("--state-dir", help="directory for checkpoints and logs")
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument(
+        "--all-sources",
+        dest="collect_all_sources",
+        action="store_true",
+        default=None,
+        help="collect every available family at once (default)",
+    )
+    sources.add_argument(
+        "--no-all-sources",
+        dest="collect_all_sources",
+        action="store_false",
+        help="collect only the sources listed in the config",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -112,6 +127,7 @@ def _config_from_args(args: argparse.Namespace) -> AgentConfig:
         token=args.token,
         agent_id=args.agent_id,
         state_dir=args.state_dir,
+        collect_all_sources=getattr(args, "collect_all_sources", None),
     )
 
 
@@ -161,6 +177,7 @@ def cmd_test(config: AgentConfig, *, send_test_event: bool) -> int:
     print(f"agent_id     : {config.agent_id}")
     print(f"hostname     : {config.hostname}")
     print(f"collectors   : {[type(c).__name__ for c in runner.collectors]}")
+    print(f"families     : {describe_families(config)}")
     print(f"sources      : {[item['source_name'] for item in sources]}")
     network = runner.network_snapshot()
     print(f"network      : {summarize(network)}")
@@ -214,6 +231,8 @@ def cmd_doctor(config: AgentConfig) -> int:
 
     runner = AgentRunner(config)
     print(f"collectors   : {[type(c).__name__ for c in runner.collectors]}")
+    print(f"families     : {describe_families(config)}")
+    print(f"coverage     : {source_family_counts(config)}")
     print(f"sources      : {[item['source_name'] for item in runner.source_infos()]}")
     network = runner.network_snapshot()
     print(f"network      : {summarize(network)}")

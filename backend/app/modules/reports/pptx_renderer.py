@@ -1,4 +1,4 @@
-﻿"""مُصدِّر PowerPoint احترافي لتقارير SIME.
+"""مُصدِّر PowerPoint احترافي لتقارير SIME.
 
 يعرض الشرائح بهوية SOC داكنة، مع رسوم PowerPoint أصلية قابلة للتحرير،
 بطاقات KPI، فهرس، ملخص، تحليل زمني، تنبيهات، نموذج السجل الموحّد،
@@ -127,7 +127,7 @@ def _rtl(paragraph: Any) -> None:
     paragraph._p.get_or_add_pPr().set("rtl", "1")
 
 
-def _apply_font(run: Any, *, size: int | None = None, bold: bool | None = None, color: RGBColor | None = None) -> None:
+def _apply_font(run: Any, *, size: float | None = None, bold: bool | None = None, color: RGBColor | None = None) -> None:
     """يضبط الخط اللاتيني والنص المركّب (العربي) معاً على مستوى التشغيل."""
     run.font.name = FONT_NAME
     if size is not None:
@@ -158,7 +158,7 @@ def _add_text(
     width: float,
     height: float,
     value: str,
-    size: int = 12,
+    size: float = 12,
     color: RGBColor = TEXT,
     bold: bool = False,
     align: Any = PP_ALIGN.RIGHT,
@@ -237,7 +237,7 @@ def _slide_title(prs: Any, title: str, subtitle: str = "", page: int = 1, data: 
     return slide
 
 
-def _set_paragraph_style(paragraph: Any, size: int = 9, color: RGBColor = INK, bold: bool = False, align: Any = PP_ALIGN.RIGHT) -> None:
+def _set_paragraph_style(paragraph: Any, size: float = 9, color: RGBColor = INK, bold: bool = False, align: Any = PP_ALIGN.RIGHT) -> None:
     paragraph.alignment = align
     _rtl(paragraph)
     for run in paragraph.runs:
@@ -260,7 +260,7 @@ def _add_table(
     top: float = 1.8,
     width: float = 12.1,
     row_height: float = 0.36,
-    font_size: int = 9,
+    font_size: float = 9,
     header_fill: RGBColor = TABLE_HEADER,
     header_color: RGBColor = TEXT,
     body_fill_a: RGBColor = TABLE_ROW_A,

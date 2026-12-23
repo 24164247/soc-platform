@@ -16,6 +16,10 @@ async def test_asset_api_registers_ips_hostnames_and_physical_location(
     admin_auth,
 ) -> None:
     name = f"rtr-{uuid.uuid4().hex[:10]}"
+    suffix = uuid.uuid4().int % 250 + 1
+    ip_one = f"10.201.77.{suffix}"
+    ip_two = f"10.201.77.{suffix + 1 if suffix < 250 else 1}"
+    hostname = f"lan-router-{uuid.uuid4().hex[:8]}"
     created = await client.post(
         "/api/v1/assets",
         headers=admin_auth,
@@ -26,8 +30,8 @@ async def test_asset_api_registers_ips_hostnames_and_physical_location(
             "criticality": 4,
             "environment": "production",
             "status": "active",
-            "ip_addresses": ["192.168.20.1"],
-            "hostnames": ["lan-router-201-1"],
+            "ip_addresses": [ip_one],
+            "hostnames": [hostname],
             "site": "DC-1",
             "room": "Server Room A",
             "rack": "R12",
@@ -35,8 +39,8 @@ async def test_asset_api_registers_ips_hostnames_and_physical_location(
     )
     assert created.status_code == 201, created.text
     body = created.json()
-    assert body["ip_addresses"] == ["192.168.20.1"]
-    assert body["hostnames"] == ["lan-router-201-1"]
+    assert body["ip_addresses"] == [ip_one]
+    assert body["hostnames"] == [hostname]
     assert body["subtype"] == "router"
     assert body["site"] == "DC-1"
     assert body["room"] == "Server Room A"
@@ -48,16 +52,16 @@ async def test_asset_api_registers_ips_hostnames_and_physical_location(
     )
     assert listed.status_code == 200, listed.text
     item = next(row for row in listed.json()["items"] if row["name"] == name)
-    assert item["ip_addresses"] == ["192.168.20.1"]
+    assert item["ip_addresses"] == [ip_one]
     assert item["site"] == "DC-1"
 
     updated = await client.patch(
         f"/api/v1/assets/{body['id']}",
         headers=admin_auth,
-        json={"ip_addresses": ["192.168.20.2"], "room": "Server Room B"},
+        json={"ip_addresses": [ip_two], "room": "Server Room B"},
     )
     assert updated.status_code == 200, updated.text
-    assert updated.json()["ip_addresses"] == ["192.168.20.2"]
+    assert updated.json()["ip_addresses"] == [ip_two]
     assert updated.json()["site"] == "DC-1"
     assert updated.json()["room"] == "Server Room B"
 
@@ -66,6 +70,7 @@ async def test_asset_api_rejects_an_ip_registered_to_another_asset(
     client,
     admin_auth,
 ) -> None:
+    unique_ip = f"10.202.88.{uuid.uuid4().int % 250 + 1}"
     first = await client.post(
         "/api/v1/assets",
         headers=admin_auth,
@@ -73,7 +78,7 @@ async def test_asset_api_rejects_an_ip_registered_to_another_asset(
             "name": f"fw-{uuid.uuid4().hex[:10]}",
             "asset_type": "firewall",
             "status": "active",
-            "ip_addresses": ["192.168.200.50"],
+            "ip_addresses": [unique_ip],
         },
     )
     assert first.status_code == 201, first.text
@@ -85,7 +90,7 @@ async def test_asset_api_rejects_an_ip_registered_to_another_asset(
             "name": f"fw-{uuid.uuid4().hex[:10]}",
             "asset_type": "firewall",
             "status": "active",
-            "ip_addresses": ["192.168.200.50"],
+            "ip_addresses": [unique_ip],
         },
     )
     assert second.status_code == 409, second.text
@@ -136,7 +141,7 @@ async def test_event_resolves_to_the_registered_asset_by_hostname_or_ip(
 
     by_ip = await resolve_asset_for_event(
         db_session,
-        {"source": {"ip": "10.10.20.1"}},
+        {"host": {"ip": "10.10.20.1"}},
     )
     assert by_ip is not None
     assert by_ip.id == asset.id

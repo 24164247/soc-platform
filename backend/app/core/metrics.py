@@ -36,7 +36,7 @@ def _percentile(values: list[float], ratio: float) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
-    index = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * ratio))))
+    index = min(len(ordered) - 1, max(0, round((len(ordered) - 1) * ratio)))
     return round(ordered[index], 2)
 
 

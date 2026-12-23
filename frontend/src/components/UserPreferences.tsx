@@ -9,6 +9,7 @@ export type Theme =
   | 'splunk'
   | 'matrix'
   | 'sentinel'
+  | 'osint'
 
 export type FontChoice = 'default' | 'cairo' | 'plex' | 'naskh' | 'script' | 'mono'
 
@@ -21,6 +22,7 @@ export const THEME_CYCLE: Theme[] = [
   'splunk',
   'matrix',
   'sentinel',
+  'osint',
 ]
 
 export const LIGHT_THEMES: Theme[] = ['light', 'wazuh-light']
@@ -36,6 +38,7 @@ export const THEME_LABELS: Record<Theme, string> = {
   splunk: 'Splunk Forge — فحمي وماجنتا (مستوحى من Splunk)',
   matrix: 'Matrix Ops — طرفية خضراء عالية التباين',
   sentinel: 'Sentinel Steel — فولاذي وكهرماني (مستوحى من MSSP)',
+  osint: 'OSINT Terminal — أسود وأبيض عالي التباين (مستوحى من OSINTsearch.org)',
 }
 
 export const THEME_SHORT_LABELS: Record<Theme, string> = {
@@ -47,6 +50,7 @@ export const THEME_SHORT_LABELS: Record<Theme, string> = {
   splunk: 'Splunk',
   matrix: 'Matrix',
   sentinel: 'Sentinel',
+  osint: 'OSINT',
 }
 
 export interface ThemePreview {
@@ -65,6 +69,7 @@ export const THEME_PREVIEWS: Record<Theme, ThemePreview> = {
   splunk: { bg: '#0f0f15', surface: '#17171f', accent: '#ff2c8a', accent2: '#ff8a3c' },
   matrix: { bg: '#020805', surface: '#06130c', accent: '#21ff7a', accent2: '#00d9ff' },
   sentinel: { bg: '#0b1420', surface: '#101d2b', accent: '#4da3ff', accent2: '#ffb020' },
+  osint: { bg: '#0c0c0e', surface: '#141417', accent: '#ffffff', accent2: '#6cb6ff' },
 }
 
 export const FONT_LABELS: Record<FontChoice, string> = {

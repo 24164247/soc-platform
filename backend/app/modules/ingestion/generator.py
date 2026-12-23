@@ -400,7 +400,7 @@ def get_all_generators() -> list[type]:
 
 def generate_random_log() -> LogEntry:
     generator_class = random.choice(list(_GENERATORS.values()))
-    return generator_class().generate()
+    return generator_class().generate()  # type: ignore[attr-defined]
 
 
 def generate_batch(count: int = 10) -> list[dict]:

@@ -66,7 +66,7 @@ say "بناء صورة الـ API..."
 
 say "تنفيذ تهجيرات قاعدة البيانات..."
 "${COMPOSE[@]}" --profile app run --rm --no-deps api \
-  bash -lc 'cd /app/database && alembic upgrade head'
+  bash -lc 'cd /app/backend && alembic upgrade head'
 
 say "إقلاع الـ API والواجهة..."
 "${COMPOSE[@]}" --profile core --profile app up -d

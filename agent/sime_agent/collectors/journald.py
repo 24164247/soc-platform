@@ -98,13 +98,15 @@ class JournaldCollector:
             ]
             original_format = "json"
 
-        return Batch(
-            source_type="linux",
-            source_name="journald",
-            original_format=original_format,
-            lines=lines,
-            state_updates=[(key, {"cursor": next_cursor})],
-        )
+        return [
+            Batch(
+                source_type="linux",
+                source_name="journald",
+                original_format=original_format,
+                lines=lines,
+                state_updates=[(key, {"cursor": next_cursor})],
+            )
+        ]
 
     def _warn(self, message: str) -> None:
         now = time.monotonic()

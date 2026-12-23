@@ -1,10 +1,12 @@
 """منطق الوصول إلى بيانات الأصول."""
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.assets import Asset
+from app.db.models.assets import Asset, AssetGroupMember
 
 
 async def list_assets(
@@ -16,9 +18,16 @@ async def list_assets(
     environment: str | None = None,
     page: int = 1,
     page_size: int = 50,
+    scope_group_ids: frozenset[uuid.UUID] | None = None,
 ) -> tuple[list[Asset], int]:
-    """ يسترجع قائمة الأصول مع总数."""
+    """يسترجع قائمة الأصول مع العدد، ويطبّق نطاق بيانات الدور إن وُجد."""
     q = select(Asset).where(Asset.deleted_at.is_(None))
+    visible = None
+    if scope_group_ids is not None:
+        visible = select(AssetGroupMember.asset_id).where(
+            AssetGroupMember.asset_group_id.in_(scope_group_ids)
+        )
+        q = q.where(Asset.id.in_(visible))
 
     if search:
         q = q.where(Asset.name.ilike(f"%{search}%"))
@@ -34,6 +43,8 @@ async def list_assets(
 
     #总数
     count_q = select(func.count(Asset.id)).where(Asset.deleted_at.is_(None))
+    if visible is not None:
+        count_q = count_q.where(Asset.id.in_(visible))
     if search:
         count_q = count_q.where(Asset.name.ilike(f"%{search}%"))
     if asset_type:

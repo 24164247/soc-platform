@@ -44,7 +44,8 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID as PgUUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import (
@@ -63,7 +64,6 @@ from app.db.mixins import (
     server_default_empty_text_array,
     text_not_blank,
 )
-
 
 # ─── الحالات التي تعني «التنبيه ما زال مفتوحاً» ─────────────────────
 # تُستخدم في الفهرسة الجزئية وفي الاستعلامات. تُبنى من التعداد لا من نص،

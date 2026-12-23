@@ -200,9 +200,11 @@ if (-not $AgentId.Trim()) {
 }
 
 $ConfigPath = Join-Path (Join-Path $env:ProgramData "SIME") "agent.json"
-# Firewall + client DNS/DHCP/VPN are collected by default so a single Windows
-# host ships more than Security/System/Application. Channels that do not exist
-# on this SKU are skipped at read time, not treated as fatal.
+# One agent collects every family this host can provide: Windows Event Log,
+# firewall, DNS, DHCP and VPN. Client and server channels are listed together;
+# channels that do not exist on this SKU are skipped at read time, not treated
+# as fatal. The legacy -EnableWindowsServiceChannels switch is accepted for
+# compatibility but no longer needed.
 $windowsChannels = @(
     "Security",
     "System",
@@ -210,9 +212,15 @@ $windowsChannels = @(
     "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
     "Microsoft-Windows-Windows Firewall With Advanced Security/ConnectionSecurity",
     "Microsoft-Windows-DNS-Client/Operational",
+    "Microsoft-Windows-DNS-Server/Audit",
+    "Microsoft-Windows-DNS-Server/Operational",
     "Microsoft-Windows-DHCPv6-Client/Operational",
+    "Microsoft-Windows-DHCP-Server/Operational",
+    "Microsoft-Windows-DHCP-Server/Admin",
     "Microsoft-Windows-VPN/Operational",
     "Microsoft-Windows-RemoteAccess/Operational",
+    "Microsoft-Windows-TerminalServices-Gateway/Operational",
+    "Microsoft-Windows-RasClient/Operational",
     "Microsoft-Windows-Sysmon/Operational",
     "Microsoft-Windows-PowerShell/Operational",
     "Windows PowerShell",
@@ -224,21 +232,15 @@ $channelSourceTypes = [ordered]@{
     "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall"            = "firewall"
     "Microsoft-Windows-Windows Firewall With Advanced Security/ConnectionSecurity"  = "firewall"
     "Microsoft-Windows-DNS-Client/Operational"                                      = "dns"
+    "Microsoft-Windows-DNS-Server/Audit"                                            = "dns"
+    "Microsoft-Windows-DNS-Server/Operational"                                      = "dns"
     "Microsoft-Windows-DHCPv6-Client/Operational"                                   = "dhcp"
+    "Microsoft-Windows-DHCP-Server/Operational"                                     = "dhcp"
+    "Microsoft-Windows-DHCP-Server/Admin"                                           = "dhcp"
     "Microsoft-Windows-VPN/Operational"                                             = "vpn"
     "Microsoft-Windows-RemoteAccess/Operational"                                    = "vpn"
-}
-if ($EnableWindowsServiceChannels) {
-    $windowsChannels += @(
-        "Microsoft-Windows-DNS-Server/Audit",
-        "Microsoft-Windows-DNS-Server/Operational",
-        "Microsoft-Windows-DHCP-Server/Operational",
-        "Microsoft-Windows-DHCP-Server/Admin"
-    )
-    $channelSourceTypes["Microsoft-Windows-DNS-Server/Audit"] = "dns"
-    $channelSourceTypes["Microsoft-Windows-DNS-Server/Operational"] = "dns"
-    $channelSourceTypes["Microsoft-Windows-DHCP-Server/Operational"] = "dhcp"
-    $channelSourceTypes["Microsoft-Windows-DHCP-Server/Admin"] = "dhcp"
+    "Microsoft-Windows-TerminalServices-Gateway/Operational"                        = "vpn"
+    "Microsoft-Windows-RasClient/Operational"                                      = "vpn"
 }
 $config = [ordered]@{
     server_url                 = $ServerUrl
@@ -252,6 +254,7 @@ $config = [ordered]@{
     request_timeout_seconds    = 30
     verify_tls                 = ($ServerUrl -eq "auto") -or $ServerUrl.StartsWith("https://")
     log_level                  = "INFO"
+    collect_all_sources        = $true
     windows                    = [ordered]@{
         enabled                = $true
         channels               = $windowsChannels
@@ -259,7 +262,6 @@ $config = [ordered]@{
         initial_lookback_hours = $InitialLookbackHours
     }
     journald                   = [ordered]@{ enabled = $false }
-    files                      = @()
 }
 Write-Utf8NoBom -Path $ConfigPath -Content ($config | ConvertTo-Json -Depth 8)
 

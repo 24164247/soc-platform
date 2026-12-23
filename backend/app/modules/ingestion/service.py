@@ -154,12 +154,14 @@ def build_raw_envelope(
     source_hostname: str | None = None,
     source_id: str | None = None,
     original_format: str = "plain",
+    event_time: str | None = None,
 ) -> dict[str, Any]:
     """يبني غلاف السجل الخام من سطر خام ونوع المصدر — مسار الإدراج المباشر."""
     now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     return _ensure_raw_fields(
         {
             "raw_id": raw_id,
+            "event_time": event_time,
             "collector_id": collector_id,
             "collector_type": collector_type,
             "source_type": source_type,

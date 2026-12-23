@@ -19,7 +19,7 @@
     },
     "collector_type": {
       "type": "string",
-      "enum": ["wazuh_agent", "syslog_ng", "filebeat", "winlogbeat", "api_push", "manual"],
+      "enum": ["wazuh_agent", "syslog_ng", "filebeat", "winlogbeat", "api_push", "zeek", "suricata", "manual"],
       "description": "نوع المُجمِّع الذي التقط السجل."
     },
     "source_id": {
@@ -29,7 +29,7 @@
     },
     "source_type": {
       "type": "string",
-      "enum": ["windows", "linux", "network_device", "firewall", "web_server", "application", "dns", "dhcp", "vpn"],
+      "enum": ["windows", "linux", "network_device", "firewall", "web_server", "application", "dns", "dhcp", "vpn", "zeek", "suricata"],
       "description": "عائلة المصدر — إحدى العائلات الثماني المطلوبة."
     },
     "source_name": {

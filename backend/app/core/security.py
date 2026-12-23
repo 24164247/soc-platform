@@ -272,6 +272,11 @@ def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def hash_api_key(token: str) -> str:
+    """بصمة SHA-256 لمفتاح API — المفتاح عالي العشوائية فلا حاجة لـ Argon2."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 # ═══════════════════════════════════════════════════════════════════
 # رمز استعادة كلمة السر — مؤقّت وأحادي الاستخدام
 # ═══════════════════════════════════════════════════════════════════

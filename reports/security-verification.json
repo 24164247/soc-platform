@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T19:47:40.251244+00:00",
+  "generated_at": "2026-12-16T02:37:46.834721+00:00",
   "base_url": "http://localhost:8000/api/v1",
   "checks": [
     {
@@ -55,7 +55,7 @@
     {
       "check": "Refresh cookie is HttpOnly+SameSite",
       "passed": true,
-      "evidence": "soc_refresh=6TCqHwq_3HvdyPOE_9mltyN50gtoKoF-JU-KDkAvIWQ; HttpOnly; Max-Age=28800; Path=/api/v1/auth; SameSite=strict, soc_csrf=7j1wo4aSJFBqfHfipEbzJivNlQmI32uTj"
+      "evidence": "soc_refresh=tZGxUHR7DDJfgIoUSO0433A9SPpf8-ceNutfl_cNz80; HttpOnly; Max-Age=28800; Path=/api/v1/auth; SameSite=strict, soc_csrf=tYnXVsvxiY8ZpXuLdG_XtGY0KvEmQbH6n"
     },
     {
       "check": "CSRF cookie issued",
@@ -95,12 +95,12 @@
     {
       "check": "Login rate limiting triggers",
       "passed": true,
-      "evidence": "statuses=[401, 401, 401, 401, 401, 401, 401, 401, 429, 429, 429, 429, 429, 429, 429]"
+      "evidence": "statuses=[401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 429, 429, 429, 429, 429]"
     },
     {
       "check": "Rate-limited response carries Retry-After",
       "passed": true,
-      "evidence": "13"
+      "evidence": "36"
     }
   ],
   "passed": 20,

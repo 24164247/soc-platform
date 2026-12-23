@@ -41,6 +41,8 @@ class SourceType(StrEnum):
     DNS = "dns"
     DHCP = "dhcp"
     VPN = "vpn"
+    ZEEK = "zeek"
+    SURICATA = "suricata"
     UNKNOWN = "unknown"
 
 
@@ -52,6 +54,8 @@ class CollectorType(StrEnum):
     FILEBEAT = "filebeat"
     WINLOGBEAT = "winlogbeat"
     API_PUSH = "api_push"
+    ZEEK = "zeek"
+    SURICATA = "suricata"
     MANUAL = "manual"
 
 

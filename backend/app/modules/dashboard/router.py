@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
@@ -25,7 +26,7 @@ async def dashboard_stream(
     interval: str = Query("1h"),
 ) -> StreamingResponse:
     """Server-Sent Events stream for live dashboard updates."""
-    async def event_stream():
+    async def event_stream() -> AsyncIterator[str]:
         while True:
             async with get_session_factory()() as session:
                 data = await get_dashboard_service(

@@ -55,9 +55,14 @@ class ActorLike(Protocol):
     أي كائن يملك هذه الحقول الثلاثة يعمل، ولا يُشترط أن يرث شيئاً.
     """
 
-    user_id: uuid.UUID | None
-    api_key_id: uuid.UUID | None
-    actor_type: ActorType
+    @property
+    def user_id(self) -> uuid.UUID | None: ...
+
+    @property
+    def api_key_id(self) -> uuid.UUID | None: ...
+
+    @property
+    def actor_type(self) -> ActorType: ...
 
 
 # ═══════════════════════════════════════════════════════════════════

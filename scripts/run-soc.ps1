@@ -12,6 +12,13 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ComposeFile = Join-Path $RepoRoot "docker\docker-compose.yml"
 $EnvPath = Join-Path $RepoRoot ".env"
+$isAdmin = $false
+
+# The native listener owns host 514/601 on Windows so it can preserve the real
+# device IP (Docker Desktop NATs the source address). Shell variables override
+# .env for Compose, so syslog-ng moves to 5514/5603 without editing the file.
+$env:SYSLOG_HOST_UDP_PORT = "5514"
+$env:SYSLOG_HOST_TCP_PORT = "5603"
 
 function Test-DockerReady {
     & docker info *> $null
@@ -87,18 +94,19 @@ $composeArgs = @(
 )
 if ($Build) { $composeArgs += "--build" }
 
-# Build the backend image from the current source before starting. Without
-# this, a previously pulled ghcr.io image can predate agent enrollment and the
-# agent will be forced to ask for a token. Docker layer caching keeps this fast.
-Write-Host "Building backend image (agent enrollment + discovery routes)..."
+# Build the backend and frontend images from the current source before starting.
+# Without this, a previously pulled ghcr.io image can predate newer routes and
+# pages (agent enrollment, the SPL query page, ...). Docker layer caching keeps
+# this fast.
+Write-Host "Building backend and frontend images from the current source..."
 $buildArgs = @(
     "compose", "-f", $ComposeFile,
     "--env-file", $EnvPath,
     "--profile", "app",
-    "build", "api", "agent-ingest"
+    "build", "api", "agent-ingest", "frontend"
 )
 & docker @buildArgs
-if ($LASTEXITCODE -ne 0) { throw "backend image build failed." }
+if ($LASTEXITCODE -ne 0) { throw "image build failed." }
 
 Write-Host "Starting SIME platform..."
 & docker @composeArgs
@@ -112,6 +120,43 @@ if (-not (Wait-Http -Url "http://127.0.0.1:5173" -Seconds $WaitSeconds)) {
 if (-not $SkipAgent) {
     Write-Host "Starting the local SIME agent (continuous Windows log collection)..."
     & (Join-Path $PSScriptRoot "start-sime-agent.ps1")
+}
+
+# Native syslog listener: Docker Desktop NATs inbound device traffic, so this
+# host process is what preserves the real device IP on 514/601. If it is already
+# listening, leave it alone.
+$syslogUdp = Get-NetUDPEndpoint -LocalPort 514 -ErrorAction SilentlyContinue
+if (-not $syslogUdp) {
+    $nativeCollector = Join-Path $PSScriptRoot "native_syslog_collector.py"
+    if (Test-Path -LiteralPath $nativeCollector) {
+        $tokenLine = Get-Content -LiteralPath $EnvPath -ErrorAction SilentlyContinue |
+            Where-Object { $_ -match '^\s*SIME_AGENT_TOKEN\s*=' } |
+            Select-Object -Last 1
+        $nativeToken = if ($tokenLine) {
+            ($tokenLine -split '=', 2)[1].Trim()
+        }
+        elseif ($env:SIME_AGENT_TOKEN) { $env:SIME_AGENT_TOKEN }
+        else { "" }
+
+        if (-not $nativeToken) {
+            Write-Warning "SIME_AGENT_TOKEN is missing from .env; the native 514/601 listener was not started."
+        }
+        else {
+            $pythonw = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
+            $python = if ($pythonw) { $pythonw } else { (Get-Command python.exe).Source }
+            $process = Start-Process -FilePath $python `
+                -ArgumentList @($nativeCollector) -WindowStyle Hidden -PassThru
+            Start-Sleep -Seconds 2
+            $process.Refresh()
+            if ($process.HasExited) {
+                Write-Warning ("Native syslog collector exited during startup. " +
+                    "Check $(Join-Path $RepoRoot 'logs\native-syslog.log').")
+            }
+            else {
+                Write-Host "Native LAN syslog collector listening on 514/601."
+            }
+        }
+    }
 }
 
 Write-Host ""

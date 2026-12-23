@@ -43,13 +43,13 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import ActorType, AlertSeverity, Permission
@@ -59,14 +59,17 @@ from app.core.exceptions import (
     PermissionDeniedError,
     TokenInvalidError,
 )
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, hash_api_key
 from app.db.models.identity import (
-    Permission as PermissionRow,
+    ApiKey,
     Role,
     RoleDataScope,
     RolePermission,
     User,
     UserRole,
+)
+from app.db.models.identity import (
+    Permission as PermissionModel,
 )
 from app.db.seed import SYSTEM_GROUP_ALL_ID
 from app.db.session import get_db_session
@@ -174,8 +177,8 @@ async def _load_permission_codes(session: AsyncSession, user_id: uuid.UUID) -> f
     صفوفاً زائدة عبر الشبكة في كل طلب.
     """
     result = await session.execute(
-        select(PermissionRow.code)
-        .join(RolePermission, RolePermission.permission_id == PermissionRow.id)
+        select(PermissionModel.code)
+        .join(RolePermission, RolePermission.permission_id == PermissionModel.id)
         .join(UserRole, UserRole.role_id == RolePermission.role_id)
         .where(UserRole.user_id == user_id)
         .distinct()
@@ -264,15 +267,59 @@ def _bearer_token(request: Request) -> str:
     return credentials.strip()
 
 
+async def _principal_from_api_key(session: AsyncSession, token: str) -> Principal:
+    """يبني `Principal` من ``X-API-Key`` بصلاحيات نطاقات المفتاح وحدها."""
+    key = (
+        await session.execute(
+            select(ApiKey).where(ApiKey.key_hash == hash_api_key(token))
+        )
+    ).scalar_one_or_none()
+    now = datetime.now(UTC)
+    if (
+        key is None
+        or not key.is_active
+        or key.revoked_at is not None
+        or (key.expires_at is not None and key.expires_at <= now)
+    ):
+        raise AuthenticationError("مفتاح API غير صالح أو منتهٍ أو مُبطَل")
+
+    owner = await session.get(User, key.owner_id)
+    if owner is None or owner.deleted_at is not None or not owner.is_active:
+        raise AuthenticationError("مالك مفتاح API غير نشط")
+
+    base = await build_principal(session, owner)
+    await session.execute(
+        update(ApiKey)
+        .where(ApiKey.id == key.id)
+        .values(usage_count=ApiKey.usage_count + 1, last_used_at=now)
+    )
+    await session.commit()
+
+    return replace(
+        base,
+        permissions=frozenset(key.scopes),
+        access_jti=None,
+        actor_type=ActorType.API_KEY,
+        api_key_id=key.id,
+        auth_method=AuthMethod.API_KEY,
+    )
+
+
 async def get_current_principal(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Principal:
-    """يبني `Principal` من رمز الوصول — الاعتمادية التي تحمي كل نقطة محميّة.
+    """يبني `Principal` من رمز الوصول أو مفتاح API — حارس كل نقطة محميّة.
 
     الطلب المرفوض يخرج بـ401 مع ترويسة `WWW-Authenticate` من معالج
     الاستثناءات، ولا يصل إلى الخدمة إطلاقاً.
     """
+    api_key = request.headers.get("X-API-Key")
+    if api_key is not None:
+        if not api_key.strip():
+            raise AuthenticationError("ترويسة X-API-Key فارغة")
+        return await _principal_from_api_key(session, api_key.strip())
+
     claims = decode_access_token(_bearer_token(request))
 
     try:

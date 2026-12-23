@@ -5,11 +5,12 @@
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dependencies import Principal
 from app.modules.events.repository import (
     get_event_by_id,
     get_event_volume_over_time,
@@ -24,12 +25,17 @@ from app.modules.events.schemas import EventItem, EventListResponse
 
 def _parse_event(raw: dict[str, Any]) -> EventItem:
     """يُحوّل حدثاً من المخزن الموحّد (payload في normalized_events) إلى EventItem."""
-    ts = raw.get("@timestamp") or raw.get("event_timestamp")
-    if isinstance(ts, str):
-        ts = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    ts_value = raw.get("@timestamp") or raw.get("event_timestamp")
+    if isinstance(ts_value, str):
+        ts = datetime.fromisoformat(ts_value.replace("Z", "+00:00"))
+    elif isinstance(ts_value, datetime):
+        ts = ts_value
+    else:
+        ts = datetime.now(UTC)
 
     # المصدر: من الحقول المفهرسة أولاً، ثم من payload
-    payload = raw.get("_source") if isinstance(raw.get("_source"), dict) else raw
+    source_value = raw.get("_source")
+    payload: dict[str, Any] = source_value if isinstance(source_value, dict) else raw
     source_name = (raw.get("source") or {}).get("name") if isinstance(raw.get("source"), dict) else None
     severity = raw.get("severity")
     if severity is None and isinstance(payload, dict):
@@ -71,6 +77,7 @@ def _parse_event(raw: dict[str, Any]) -> EventItem:
 
 async def search_events_service(
     session: AsyncSession,
+    principal: Principal | None = None,
     time_from: datetime | None = None,
     time_to: datetime | None = None,
     source: str | None = None,
@@ -107,22 +114,71 @@ async def search_events_service(
         "quality_status": quality_status,
         "search": search,
     }
-    raw_events, total = await search_events(session, params, page=page, page_size=page_size)
+    raw_events, total = await search_events(
+        session,
+        params,
+        page=page,
+        page_size=page_size,
+        scope_group_ids=(
+            None if principal is None or principal.is_unrestricted
+            else principal.data_scope_group_ids
+        ),
+    )
     items = [_parse_event(e) for e in raw_events]
     return EventListResponse(items=items, total=total, page=page, page_size=page_size)
 
 
-async def get_event_detail_service(session: AsyncSession, event_id: str) -> EventItem | None:
-    """يسترجع تفاصيل حدث واحد."""
-    raw = await get_event_by_id(session, event_id)
+async def get_event_detail_service(
+    session: AsyncSession,
+    event_id: str,
+    principal: Principal | None = None,
+) -> EventItem | None:
+    """يسترجع تفاصيل حدث واحد ضمن نطاق الدور."""
+    raw = await get_event_by_id(
+        session,
+        event_id,
+        scope_group_ids=(
+            None if principal is None or principal.is_unrestricted
+            else principal.data_scope_group_ids
+        ),
+    )
     if not raw:
         return None
     return _parse_event(raw)
 
 
-async def get_raw_event_service(session: AsyncSession, raw_id: str) -> dict[str, Any] | None:
-    """يسترجع السجل الخام الأصلي."""
+async def get_raw_event_service(
+    session: AsyncSession,
+    raw_id: str,
+    principal: Principal | None = None,
+) -> dict[str, Any] | None:
+    """يسترجع السجل الخام الأصلي، ويمنع الوصول خارج النطاق."""
+    from sqlalchemy import text
+
     from app.modules.events.repository import get_raw_event_by_id
+
+    if principal is not None and not principal.is_unrestricted:
+        groups = principal.data_scope_group_ids or frozenset()
+        if not groups:
+            return None
+        params: dict[str, Any] = {"rid": raw_id}
+        placeholders = []
+        for index, group_id in enumerate(groups):
+            key = f"scope{index}"
+            params[key] = group_id
+            placeholders.append(f":{key}")
+        visible = (
+            await session.execute(
+                text(
+                    "SELECT 1 FROM normalized_events WHERE raw_ref = :rid "
+                    "AND asset_id IN (SELECT asset_id::text FROM asset_group_members "
+                    f"WHERE asset_group_id IN ({', '.join(placeholders)})) LIMIT 1"
+                ),
+                params,
+            )
+        ).first()
+        if visible is None:
+            return None
     return await get_raw_event_by_id(session, raw_id)
 
 

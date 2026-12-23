@@ -160,6 +160,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     handoff_task = asyncio.create_task(_run_handoff_delivery_loop())
     health_task = asyncio.create_task(_run_source_health_loop())
     wazuh_archive_task = asyncio.create_task(_run_wazuh_archive_ingestion_loop())
+    syslog_bridge_task = asyncio.create_task(_run_syslog_bridge_loop())
 
     logger.info("application_ready", api_prefix=settings.app.api_v1_prefix)
 
@@ -170,6 +171,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     handoff_task.cancel()
     health_task.cancel()
     wazuh_archive_task.cancel()
+    syslog_bridge_task.cancel()
     with suppress(asyncio.CancelledError):
         await pipeline_task
     with suppress(asyncio.CancelledError):
@@ -178,6 +180,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await health_task
     with suppress(asyncio.CancelledError):
         await wazuh_archive_task
+    with suppress(asyncio.CancelledError):
+        await syslog_bridge_task
     await close_clients()
     await dispose_engine()
     logger.info("application_stopped")
@@ -298,6 +302,13 @@ async def _run_wazuh_archive_ingestion_loop() -> None:
                 error_type=type(exc).__name__,
             )
         await asyncio.sleep(archive_settings.poll_interval_seconds)
+
+
+async def _run_syslog_bridge_loop() -> None:
+    """Feeds syslog-ng files (with source IP) into the SIME pipeline."""
+    from app.modules.ingestion.syslog_bridge import run_syslog_bridge
+
+    await run_syslog_bridge()
 
 
 async def _run_handoff_delivery_loop() -> None:

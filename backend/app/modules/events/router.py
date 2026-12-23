@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
 from app.core.constants import Permission
-from app.core.dependencies import AsyncSessionDep, require_permission
+from app.core.dependencies import AsyncSessionDep, Principal, require_permission
 from app.modules.events.service import (
     get_by_severity_service,
     get_by_source_service,
@@ -69,11 +69,12 @@ async def search_events(
     search: str | None = Query(None, description="بحث نصّي في الرسالة"),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=500),
-    _authorize: None = Depends(require_permission("events:read")),
+    principal: Principal = Depends(require_permission("events:read")),
 ) -> dict[str, Any]:
-    """يبحث في الأحداث المسلسلة مع فلاتر."""
+    """يبحث في الأحداث المسلسلة مع فلاتر ضمن نطاق الدور."""
     result = await search_events_service(
         session,
+        principal,
         time_from=time_from,
         time_to=time_to,
         source=source,
@@ -99,11 +100,12 @@ async def search_events(
 async def search_events_post(
     payload: EventSearchPayload,
     session: AsyncSessionDep,
-    _authorize: None = Depends(require_permission("events:read")),
+    principal: Principal = Depends(require_permission("events:read")),
 ) -> dict[str, Any]:
-    """بحث منظم بحقول بيضاء — بديل آمن لـ Query DSL الخام."""
+    """بحث منظّم بحقول بيضاء — بديل آمن لـ Query DSL الخام."""
     result = await search_events_service(
         session,
+        principal,
         time_from=payload.time_from,
         time_to=payload.time_to,
         source=payload.source,
@@ -129,10 +131,10 @@ async def search_events_post(
 async def get_event_detail(
     event_id: str,
     session: AsyncSessionDep,
-    _authorize: None = Depends(require_permission("events:read")),
+    principal: Principal = Depends(require_permission("events:read")),
 ) -> dict[str, Any]:
-    """يسترجع تفاصيل حدث واحد."""
-    event = await get_event_detail_service(session, event_id)
+    """يسترجع تفاصيل حدث واحد ضمن نطاق الدور."""
+    event = await get_event_detail_service(session, event_id, principal)
     if not event:
         raise HTTPException(status_code=404, detail="الحدث غير موجود")
     return event.to_dict()
@@ -142,10 +144,10 @@ async def get_event_detail(
 async def get_raw_event(
     raw_id: str,
     session: AsyncSessionDep,
-    _authorize: None = Depends(require_permission(Permission.EVENTS_READ)),
+    principal: Principal = Depends(require_permission(Permission.EVENTS_READ)),
 ) -> dict[str, Any]:
     """يسترجع السجل الخام الأصلي (قبل التطبيع) — للتدقيق وإعادة المعالجة."""
-    raw = await get_raw_event_service(session, raw_id)
+    raw = await get_raw_event_service(session, raw_id, principal)
     if not raw:
         raise HTTPException(status_code=404, detail="السجل الخام غير موجود")
     return raw

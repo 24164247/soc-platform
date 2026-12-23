@@ -17,9 +17,12 @@ import os
 import re
 import socket
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from .sources import merge_channels, merge_files
 
 DEFAULT_CONFIG_CANDIDATES = (
     Path("/etc/sime-agent/agent.json"),
@@ -82,6 +85,8 @@ DEFAULT_WINDOWS_CHANNELS: tuple[str, ...] = (
     "Microsoft-Windows-DHCP-Server/Admin",
     "Microsoft-Windows-VPN/Operational",
     "Microsoft-Windows-RemoteAccess/Operational",
+    "Microsoft-Windows-TerminalServices-Gateway/Operational",
+    "Microsoft-Windows-RasClient/Operational",
     "Microsoft-Windows-Sysmon/Operational",
     "Microsoft-Windows-PowerShell/Operational",
     "Windows PowerShell",
@@ -222,6 +227,7 @@ class AgentConfig:
     request_timeout_seconds: float = DEFAULT_REQUEST_TIMEOUT
     verify_tls: bool = True
     log_level: str = "INFO"
+    collect_all_sources: bool = True
     windows: WindowsConfig = field(default_factory=WindowsConfig)
     journald: JournaldConfig = field(default_factory=JournaldConfig)
     fim: FimConfig = field(default_factory=FimConfig)
@@ -252,6 +258,7 @@ class AgentConfig:
             "heartbeat_interval_seconds": self.heartbeat_interval_seconds,
             "keepalive_interval_seconds": self.keepalive_interval_seconds,
             "verify_tls": self.verify_tls,
+            "collect_all_sources": self.collect_all_sources,
             "windows": {
                 "enabled": self.windows.enabled,
                 "channels": self.windows.channels,
@@ -280,40 +287,77 @@ class AgentConfig:
         }
 
 
-def _first_existing(paths: list[str]) -> str | None:
+def _first_existing(
+    paths: list[str],
+    *,
+    exists: Callable[[str], bool] | None = None,
+) -> str | None:
+    exists = exists or (lambda candidate: Path(candidate).exists())
     for candidate in paths:
-        if Path(candidate).exists():
+        if exists(candidate):
             return candidate
     return None
 
 
-def _default_linux_files() -> list[FileSourceConfig]:
+def _default_linux_files(
+    *,
+    exists: Callable[[str], bool] | None = None,
+) -> list[FileSourceConfig]:
+    """Every Linux log family the agent can read, when the host provides it."""
     files: list[FileSourceConfig] = []
-    auth = _first_existing(["/var/log/auth.log", "/var/log/secure"])
+    auth = _first_existing(["/var/log/auth.log", "/var/log/secure"], exists=exists)
     if auth:
         files.append(FileSourceConfig(auth, "linux", "auth"))
-    syslog = _first_existing(["/var/log/syslog", "/var/log/messages"])
+    syslog = _first_existing(["/var/log/syslog", "/var/log/messages"], exists=exists)
     if syslog:
         files.append(FileSourceConfig(syslog, "linux", "syslog"))
 
-    nginx_access = _first_existing(["/var/log/nginx/access.log"])
-    nginx_error = _first_existing(["/var/log/nginx/error.log"])
-    if nginx_access:
-        files.append(FileSourceConfig(nginx_access, "web_server", "nginx_access"))
-    if nginx_error:
-        files.append(FileSourceConfig(nginx_error, "web_server", "nginx_error"))
-
-    apache_access = _first_existing(["/var/log/apache2/access.log"])
-    apache_error = _first_existing(["/var/log/apache2/error.log"])
-    if apache_access:
-        files.append(FileSourceConfig(apache_access, "web_server", "apache_access"))
-    if apache_error:
-        files.append(FileSourceConfig(apache_error, "web_server", "apache_error"))
+    web_servers = (
+        (
+            ["/var/log/nginx/access.log"],
+            "web_server",
+            "nginx_access",
+        ),
+        (
+            ["/var/log/nginx/error.log"],
+            "web_server",
+            "nginx_error",
+        ),
+        (
+            ["/var/log/apache2/access.log", "/var/log/httpd/access_log"],
+            "web_server",
+            "apache_access",
+        ),
+        (
+            ["/var/log/apache2/error.log", "/var/log/httpd/error_log"],
+            "web_server",
+            "apache_error",
+        ),
+        (
+            ["/var/log/lighttpd/access.log"],
+            "web_server",
+            "lighttpd_access",
+        ),
+        (
+            ["/var/log/lighttpd/error.log"],
+            "web_server",
+            "lighttpd_error",
+        ),
+    )
+    for candidates, source_type, source_name in web_servers:
+        found = _first_existing(candidates, exists=exists)
+        if found:
+            files.append(FileSourceConfig(found, source_type, source_name))
 
     seen = {Path(item.path) for item in files}
     service_sources = (
         (
-            ["/var/log/named/query.log", "/var/log/named.log", "/var/log/unbound.log", "/var/log/dnsmasq.log", "/var/log/pihole.log"],
+            ["/var/log/ufw.log", "/var/log/iptables.log", "/var/log/nftables.log", "/var/log/firewalld.log"],
+            "firewall",
+            "firewall_log",
+        ),
+        (
+            ["/var/log/named/query.log", "/var/log/named/queries.log", "/var/log/named.log", "/var/log/unbound.log", "/var/log/dnsmasq.log", "/var/log/pihole.log"],
             "dns",
             "dns_service",
         ),
@@ -323,13 +367,13 @@ def _default_linux_files() -> list[FileSourceConfig]:
             "dhcp_service",
         ),
         (
-            ["/var/log/openvpn/openvpn.log", "/var/log/openvpn.log", "/var/log/charon.log", "/var/log/strongswan/charon.log", "/var/log/wireguard.log"],
+            ["/var/log/openvpn/openvpn.log", "/var/log/openvpn.log", "/var/log/openconnect.log", "/var/log/charon.log", "/var/log/strongswan/charon.log", "/var/log/wireguard.log"],
             "vpn",
             "vpn_service",
         ),
     )
     for candidates, source_type, source_name in service_sources:
-        found = _first_existing(candidates)
+        found = _first_existing(candidates, exists=exists)
         if not found:
             continue
         path = Path(found)
@@ -345,6 +389,69 @@ def _default_fim_paths() -> list[str]:
         root = os.environ.get("SystemRoot") or "C:\\Windows"
         return [str(Path(root) / "System32" / "drivers" / "etc")]
     return ["/etc", "/usr/bin", "/usr/sbin", "/bin", "/sbin"]
+
+
+def _default_windows_files(
+    root: Path | None = None,
+    *,
+    system_drive: Path | None = None,
+    max_web_logs: int = 50,
+) -> list[FileSourceConfig]:
+    """Text logs Windows keeps outside the event log.
+
+    Event channels cover firewall/DNS/DHCP/VPN when auditing is enabled. These
+    files cover the cases where the Windows role writes a plain log instead:
+    the firewall dropped-packet log, DNS debug logging, DHCP server audit logs,
+    and IIS access/error logs. Missing files are skipped silently — the role
+    simply is not present.
+    """
+    root = root or Path(os.environ.get("SystemRoot") or r"C:\\Windows")
+    raw_drive = str(system_drive or os.environ.get("SystemDrive") or root.drive or "C:")
+    # ``SystemDrive`` is normally just "C:"; ``Path("C:") / "inetpub"`` is
+    # drive-relative (C:inetpub\...), so make the root absolute first.
+    if len(raw_drive) == 2 and raw_drive[1] == ":":
+        raw_drive += "\\"
+    drive = Path(raw_drive)
+    candidates: list[tuple[Path, str, str]] = [
+        (
+            root / "System32" / "LogFiles" / "Firewall" / "pfirewall.log",
+            "firewall",
+            "windows_firewall",
+        ),
+        (
+            root / "System32" / "dns" / "dns.log",
+            "dns",
+            "windows_dns_debug",
+        ),
+    ]
+    dhcp_dir = root / "System32" / "dhcp"
+    if dhcp_dir.is_dir():
+        for path in sorted(dhcp_dir.glob("DhcpSrvLog-*.log")):
+            candidates.append((path, "dhcp", f"windows_dhcp_{path.stem}"))
+
+    def _mtime(path: Path) -> float:
+        try:
+            return path.stat().st_mtime
+        except OSError:
+            return 0.0
+
+    web_logs = list((drive / "inetpub" / "logs" / "LogFiles").glob("W3SVC*/*.log"))
+    web_logs += list((root / "System32" / "LogFiles" / "HTTPERR").glob("*.log"))
+    # IIS files are date-named; keep the newest N, not the oldest.
+    web_logs.sort(key=_mtime, reverse=True)
+    for path in web_logs[:max_web_logs]:
+        candidates.append(
+            (path, "web_server", f"windows_iis_{path.parent.name}_{path.stem}")
+        )
+
+    files: list[FileSourceConfig] = []
+    seen: set[Path] = set()
+    for path, source_type, source_name in candidates:
+        if path in seen or not path.is_file():
+            continue
+        seen.add(path)
+        files.append(FileSourceConfig(str(path), source_type, source_name))
+    return files
 
 
 def _parse_file_sources(raw: Any, *, default_start: str = "end") -> list[FileSourceConfig]:
@@ -414,6 +521,7 @@ def load_config(
     token: str | None = None,
     agent_id: str | None = None,
     state_dir: str | None = None,
+    collect_all_sources: bool | None = None,
 ) -> AgentConfig:
     """Load JSON config, then apply env/CLI overrides, then validate."""
     config_path: Path | None
@@ -447,6 +555,7 @@ def load_config(
     env_token = os.environ.get("SIME_AGENT_TOKEN")
     env_agent_id = os.environ.get("SIME_AGENT_ID")
     env_state = os.environ.get("SIME_AGENT_STATE_DIR")
+    env_collect_all = os.environ.get("SIME_AGENT_COLLECT_ALL")
 
     raw_server = (
         server_url
@@ -608,9 +717,39 @@ def load_config(
     if raw.get("files") is not None:
         files = _parse_file_sources(raw.get("files"))
     elif _is_windows():
-        files = []
+        files = _default_windows_files()
     else:
         files = _default_linux_files()
+
+    # Unified collection: one agent ships every family it can read on this
+    # host. Explicit sources stay first; platform defaults are appended so an
+    # installer-written config (or an in-place upgrade) collects all seven
+    # families without hand editing. ``collect_all_sources: false`` opts out.
+    if collect_all_sources is not None:
+        collect_all = bool(collect_all_sources)
+    elif env_collect_all is not None:
+        collect_all = _as_bool(env_collect_all, True)
+    else:
+        collect_all = _as_bool(raw.get("collect_all_sources"), True)
+
+    if collect_all:
+        windows.channels = merge_channels(windows.channels, DEFAULT_WINDOWS_CHANNELS)
+        # Expand coverage, but respect an explicit ``enabled: false``: an
+        # operator who disabled a family on purpose must not get it back on
+        # upgrade.
+        if windows_raw.get("enabled") is None:
+            windows.enabled = True
+        for channel in windows.channels:
+            if channel in DEFAULT_WINDOWS_CHANNEL_SOURCE_TYPES:
+                windows.channel_source_types.setdefault(
+                    channel, DEFAULT_WINDOWS_CHANNEL_SOURCE_TYPES[channel]
+                )
+        if journald_raw.get("enabled") is None:
+            journald.enabled = True
+        platform_defaults = (
+            _default_windows_files() if _is_windows() else _default_linux_files()
+        )
+        files = merge_files(files, platform_defaults)
 
     return AgentConfig(
         server_url=resolved_server,
@@ -628,6 +767,7 @@ def load_config(
         request_timeout_seconds=timeout,
         verify_tls=_as_bool(raw.get("verify_tls"), True),
         log_level=str(raw.get("log_level") or "INFO").upper(),
+        collect_all_sources=collect_all,
         windows=windows,
         journald=journald,
         fim=fim,

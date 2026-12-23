@@ -199,7 +199,15 @@ async def create_alert_from_event(
     }
 
     # رتّب القواعد تنازلياً بالمستوى — القاعدة الأعلى تفوز عند التعدد
-    rules_sorted = sorted(DEFAULT_RULES, key=lambda r: r.get("level", 0), reverse=True)
+    try:
+        from app.modules.rules.service import load_active_rules
+
+        active_rules = await load_active_rules(session)
+    except Exception as exc:
+        logger.warning("rule_loading_failed_fallback_defaults", error=str(exc))
+        active_rules = [dict(rule, source_engine="platform") for rule in DEFAULT_RULES]
+
+    rules_sorted = sorted(active_rules, key=lambda r: int(r.get("level", 0)), reverse=True)
 
     candidates = [rule for rule in rules_sorted if _matches_rule(event, rule)]
     archive_settings = get_settings().wazuh_archive

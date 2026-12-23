@@ -1,0 +1,84 @@
+# Zeek JSON logs -> SIME normalized event (ECS)
+kind: json_structured
+observer:
+  product: Zeek
+  vendor: Zeek Project
+log_types:
+  conn:
+    kind: event
+    category: [network]
+    type: [connection, info]
+    action: network_connection
+    severity: 2
+  dns:
+    kind: event
+    category: [network]
+    type: [protocol, info]
+    action: dns_query
+    severity: 3
+  http:
+    kind: event
+    category: [network, web]
+    type: [info]
+    action: http_request
+    severity: 3
+  tls:
+    kind: event
+    category: [network, encryption]
+    type: [info]
+    action: tls_session
+    severity: 3
+  ssh:
+    kind: event
+    category: [network]
+    type: [info]
+    action: ssh_connection
+    severity: 3
+  files:
+    kind: event
+    category: [file, network]
+    type: [info]
+    action: file_observed
+    severity: 3
+  smb_files:
+    kind: event
+    category: [network, file]
+    type: [info]
+    action: smb_file_operation
+    severity: 3
+  smb_mapping:
+    kind: event
+    category: [network, file]
+    type: [info]
+    action: smb_mapping
+    severity: 3
+  notice:
+    kind: alert
+    category: [intrusion_detection, network]
+    type: [info]
+    action: zeek_notice
+    severity: 7
+  weird:
+    kind: event
+    category: [network]
+    type: [info]
+    action: network_anomaly
+    severity: 5
+  software:
+    kind: event
+    category: [network]
+    type: [info]
+    action: software_detected
+    severity: 2
+  intel:
+    kind: alert
+    category: [intrusion_detection, network]
+    type: [info]
+    action: threat_intel_match
+    severity: 8
+default:
+  kind: event
+  category: [network]
+  type: [info]
+  action: network_event
+  severity: 3

@@ -45,6 +45,12 @@ from sime_agent.discovery import (
 )
 from sime_agent.network import classify_interface, summarize
 from sime_agent.runner import AgentRunner
+from sime_agent.sources import (
+    active_source_families,
+    describe_families,
+    merge_files,
+    source_family_counts,
+)
 from sime_agent.state import StateStore
 from sime_agent.status import ServiceState, collect_status, status_lines
 
@@ -261,6 +267,182 @@ class FileTailTests(unittest.TestCase):
             )
 
 
+class SourceCatalogTests(unittest.TestCase):
+    def test_linux_defaults_cover_every_family(self) -> None:
+        from sime_agent import config as config_module
+
+        present = {
+            "/var/log/auth.log",
+            "/var/log/syslog",
+            "/var/log/ufw.log",
+            "/var/log/nginx/access.log",
+            "/var/log/named/query.log",
+            "/var/log/dhcpd.log",
+            "/var/log/openvpn.log",
+        }
+        files = config_module._default_linux_files(exists=present.__contains__)
+        source_types = {item.source_type for item in files}
+        self.assertTrue(
+            {"linux", "firewall", "web_server", "dns", "dhcp", "vpn"} <= source_types
+        )
+
+    def test_windows_defaults_include_firewall_and_iis(self) -> None:
+        from sime_agent import config as config_module
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Windows"
+            drive = Path(temp)
+            firewall = root / "System32" / "LogFiles" / "Firewall" / "pfirewall.log"
+            firewall.parent.mkdir(parents=True)
+            firewall.write_text("log\n", encoding="utf-8")
+            iis = (
+                drive
+                / "inetpub"
+                / "logs"
+                / "LogFiles"
+                / "W3SVC1"
+                / "u_ex240101.log"
+            )
+            iis.parent.mkdir(parents=True)
+            iis.write_text("log\n", encoding="utf-8")
+
+            files = config_module._default_windows_files(root, system_drive=drive)
+
+        source_types = {item.source_type for item in files}
+        self.assertIn("firewall", source_types)
+        self.assertIn("web_server", source_types)
+
+    def test_default_channels_cover_windows_service_families(self) -> None:
+        from sime_agent.config import (
+            DEFAULT_WINDOWS_CHANNEL_SOURCE_TYPES,
+            DEFAULT_WINDOWS_CHANNELS,
+        )
+
+        families = {
+            DEFAULT_WINDOWS_CHANNEL_SOURCE_TYPES[channel]
+            for channel in DEFAULT_WINDOWS_CHANNELS
+            if channel in DEFAULT_WINDOWS_CHANNEL_SOURCE_TYPES
+        }
+        self.assertTrue({"firewall", "dns", "dhcp", "vpn"} <= families)
+
+    def test_collect_all_sources_merges_platform_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "agent.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "server_url": "http://127.0.0.1:8000",
+                        "token": "t",
+                        "collect_all_sources": True,
+                        "windows": {"channels": ["Security"]},
+                        "files": [
+                            {
+                                "path": "/opt/app.log",
+                                "source_type": "application",
+                                "source_name": "app",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            defaults = [
+                FileSourceConfig("/var/log/ufw.log", "firewall", "firewall_log"),
+                FileSourceConfig("/var/log/auth.log", "linux", "auth"),
+            ]
+            with mock.patch(
+                "sime_agent.config._is_windows", return_value=False
+            ), mock.patch(
+                "sime_agent.config._default_linux_files", return_value=defaults
+            ):
+                config = load_config(str(path))
+
+        self.assertTrue(config.collect_all_sources)
+        self.assertTrue(config.journald.enabled)
+        self.assertIn("Security", config.windows.channels)
+        self.assertIn("Microsoft-Windows-DNS-Server/Audit", config.windows.channels)
+        self.assertEqual(
+            config.windows.source_type_for("Microsoft-Windows-DNS-Server/Audit"),
+            "dns",
+        )
+        paths = [item.path for item in config.files]
+        self.assertIn("/opt/app.log", paths)
+        self.assertIn("/var/log/ufw.log", paths)
+        families = active_source_families(config)
+        if os.name == "nt":
+            self.assertIn("windows", families)
+        self.assertIn("firewall", families)
+        self.assertIn("linux", families)
+
+    def test_collect_all_respects_explicitly_disabled_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "agent.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "server_url": "http://127.0.0.1:8000",
+                        "token": "t",
+                        "collect_all_sources": True,
+                        "journald": {"enabled": False},
+                        "windows": {"enabled": False, "channels": ["Security"]},
+                        "files": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with mock.patch(
+                "sime_agent.config._is_windows", return_value=False
+            ), mock.patch(
+                "sime_agent.config._default_linux_files", return_value=[]
+            ):
+                config = load_config(str(path))
+        self.assertFalse(config.windows.enabled)
+        self.assertFalse(config.journald.enabled)
+        self.assertIn("Security", config.windows.channels)
+        self.assertIn("Microsoft-Windows-DNS-Server/Audit", config.windows.channels)
+
+    def test_opt_out_keeps_only_explicit_sources(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "agent.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "server_url": "http://127.0.0.1:8000",
+                        "token": "t",
+                        "collect_all_sources": False,
+                        "journald": {"enabled": False},
+                        "windows": {"channels": ["Security"]},
+                        "files": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            config = load_config(str(path))
+        self.assertFalse(config.collect_all_sources)
+        self.assertEqual(config.windows.channels, ["Security"])
+        self.assertFalse(config.journald.enabled)
+        self.assertEqual(config.files, [])
+
+    def test_merge_files_deduplicates_by_path(self) -> None:
+        configured = [FileSourceConfig("/var/log/ufw.log", "firewall", "mine")]
+        defaults = [
+            FileSourceConfig("/var/log/ufw.log", "firewall", "default"),
+            FileSourceConfig("/var/log/auth.log", "linux", "auth"),
+        ]
+        merged = merge_files(configured, defaults)
+        self.assertEqual([item.path for item in merged], ["/var/log/ufw.log", "/var/log/auth.log"])
+        self.assertEqual(merged[0].source_name, "mine")
+
+    def test_family_coverage_reports_zero_for_missing_families(self) -> None:
+        config = _minimal_config()
+        config.files = []
+        config.journald.enabled = False
+        config.windows.enabled = False
+        counts = source_family_counts(config)
+        self.assertTrue(all(value == 0 for value in counts.values()))
+        self.assertEqual(describe_families(config), "none")
+
+
 class DecoderTests(unittest.TestCase):
     def test_sshd_line_is_decoded_to_structured_fields(self) -> None:
         line = (
@@ -300,6 +482,60 @@ class DecoderTests(unittest.TestCase):
         self.assertFalse(envelope["_sime"]["decoded"])
         self.assertEqual(envelope["_sime"]["raw"], line)
         self.assertEqual(envelope["message"], line)
+
+
+class FirewallDecoderTests(unittest.TestCase):
+    def test_ufw_block_is_decoded(self) -> None:
+        line = (
+            "Feb 26 12:00:00 host kernel: [12345.678] [UFW BLOCK] IN=eth0 OUT= "
+            "MAC=aa:bb:cc SRC=203.0.113.5 DST=192.168.1.10 LEN=60 TTL=64 "
+            "PROTO=TCP SPT=54321 DPT=22 WINDOW=65535"
+        )
+        envelope = json.loads(decode_line(line, "firewall"))
+        self.assertEqual(envelope["_sime"]["decoder"], "ufw")
+        self.assertEqual(envelope["event"]["action"], "firewall_deny")
+        self.assertEqual(envelope["source"]["ip"], "203.0.113.5")
+        self.assertEqual(envelope["source"]["port"], 54321)
+        self.assertEqual(envelope["destination"]["ip"], "192.168.1.10")
+        self.assertEqual(envelope["destination"]["port"], 22)
+        self.assertEqual(envelope["network"]["transport"], "tcp")
+        self.assertEqual(envelope["labels"]["firewall_log"], "ufw")
+
+    def test_iptables_drop_is_decoded(self) -> None:
+        line = (
+            "Dec 13 10:00:00 fw kernel: DROP IN=eth0 OUT= SRC=198.51.100.9 "
+            "DST=10.0.0.5 LEN=40 TTL=52 PROTO=TCP SPT=4444 DPT=22"
+        )
+        envelope = json.loads(decode_line(line, "firewall"))
+        self.assertEqual(envelope["_sime"]["decoder"], "netfilter")
+        self.assertEqual(envelope["event"]["action"], "firewall_deny")
+        self.assertEqual(envelope["source"]["ip"], "198.51.100.9")
+        self.assertEqual(envelope["destination"]["port"], 22)
+
+    def test_windows_pfirewall_drop_is_decoded(self) -> None:
+        line = (
+            "2024-01-01 12:00:00 DROP TCP 203.0.113.7 192.168.1.20 "
+            "51515 3389 52 S 0 0 0 8192 - - - RECEIVE"
+        )
+        envelope = json.loads(decode_line(line, "firewall"))
+        self.assertEqual(envelope["_sime"]["decoder"], "windows_firewall")
+        self.assertEqual(envelope["event"]["action"], "firewall_deny")
+        self.assertEqual(envelope["source"]["ip"], "203.0.113.7")
+        self.assertEqual(envelope["destination"]["ip"], "192.168.1.20")
+        self.assertEqual(envelope["destination"]["port"], 3389)
+        self.assertEqual(envelope["network"]["transport"], "tcp")
+
+
+class WindowsCollectorTests(unittest.TestCase):
+    def test_absent_channels_are_not_reported_as_failures(self) -> None:
+        from sime_agent.collectors.windows import _missing_channel
+
+        self.assertTrue(
+            _missing_channel("The specified channel could not be found on the computer")
+        )
+        self.assertFalse(
+            _missing_channel("Attempted to perform an unauthorized operation.")
+        )
 
 
 class FimTests(unittest.TestCase):

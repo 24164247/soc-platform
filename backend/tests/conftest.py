@@ -22,7 +22,7 @@ from __future__ import annotations
 import uuid
 import warnings
 from collections.abc import AsyncIterator
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -36,8 +36,8 @@ from app.core.config import get_settings
 from app.core.constants import SystemRole
 from app.core.exceptions import register_exception_handlers
 from app.core.security import create_access_token
-from app.db.models.assets import Asset
 from app.db.dependency import get_db_session
+from app.db.models.assets import Asset
 from app.db.models.identity import Role, User
 from app.db.models.sources import LogSource
 
@@ -122,7 +122,7 @@ async def _probe_connectivity() -> str | None:
             revision = (
                 await connection.execute(text("SELECT to_regclass('public.alembic_version')"))
             ).scalar()
-    except Exception as exc:  # noqa: BLE001 — أي فشل اتصال يعني التخطّي لا الفشل
+    except Exception as exc:
         return (
             f"PostgreSQL غير متاحة ({type(exc).__name__}) — "
             "شغّل Docker Desktop ثم: docker compose --profile core up -d"

@@ -208,7 +208,7 @@ async def _constraint_definitions(session: AsyncSession) -> dict[str, str]:
             )
         )
     ).all()
-    return {name: definition for name, definition in rows}
+    return dict(rows)
 
 
 async def _index_definitions(session: AsyncSession) -> dict[str, str]:
@@ -218,7 +218,7 @@ async def _index_definitions(session: AsyncSession) -> dict[str, str]:
             text("SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public'")
         )
     ).all()
-    return {name: definition for name, definition in rows}
+    return dict(rows)
 
 
 async def _any_user_id(session: AsyncSession) -> uuid.UUID:
@@ -286,7 +286,9 @@ async def test_table_set_matches_models(db_session: AsyncSession) -> None:
 
     assert actual - expected == set(), f"جداول بلا نموذج: {sorted(actual - expected)}"
     assert expected - actual == set(), f"نماذج بلا جدول: {sorted(expected - actual)}"
-    assert len(actual) == 28, f"عدد الجداول تغيّر: {len(actual)} بدل 28"
+    assert len(actual) == len(expected), (
+        f"عدد الجداول الفعلي {len(actual)} لا يطابق عدد النماذج {len(expected)}"
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════

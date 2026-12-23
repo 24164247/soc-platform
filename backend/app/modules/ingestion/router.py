@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.constants import CollectorType, OriginalFormat, Permission
+from app.core.constants import CollectorType, OriginalFormat, Permission, SourceType
 from app.core.dependencies import require_permission
 from app.db.dependency import get_db_session
 from app.modules.ingestion.service import (
@@ -35,10 +35,11 @@ _ingest_permission = require_permission(Permission.EVENTS_WRITE)
 SessionDep = Annotated[AsyncSession, Depends(get_db_session)]
 IngestAuthorized = Annotated[None, Depends(_ingest_permission)]
 
-# عائلات المصادر المدعومة — database ليست عائلة جمع نشطة
+# عائلات المصادر المدعومة — database وunknown ليستا عائلتي جمع نشطتين
 _SOURCE_TYPES = {
-    "windows", "linux", "network_device", "firewall",
-    "web_server", "application", "dns", "dhcp", "vpn",
+    member.value
+    for member in SourceType
+    if member not in {SourceType.UNKNOWN, SourceType.DATABASE}
 }
 
 
@@ -47,7 +48,7 @@ class RawLinePayload(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    source_type: str = Field(..., description="عائلة المصدر: windows, linux, network_device, firewall, web_server, application, dns, dhcp, vpn")
+    source_type: str = Field(..., description="عائلة المصدر: windows, linux, network_device, firewall, web_server, application, dns, dhcp, vpn, zeek, suricata")
     # سقف السطر يمنع جسم طلب ضخم من إنهاك المُحلِّل — سجلات حقيقية أطول من
     # 16 KiB نادرة، ومن يرسلها أقرب إلى إغراق الخدمة من إرسال سجل.
     line: str = Field(..., min_length=1, max_length=16_384, description="السطر الخام حرفياً")

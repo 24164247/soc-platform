@@ -220,8 +220,8 @@ def _cmd_export_policies(args: argparse.Namespace) -> int:
         return _EXIT_OK
 
     written = write_policy_files(base_dir)
-    for path in written:
-        print(f"  كُتب: {path.relative_to(base_dir)}")
+    for written_path in written:
+        print(f"  كُتب: {written_path.relative_to(base_dir)}")
     print(f"\n{len(written)} ملفات في {base_dir}")
     return _EXIT_OK
 

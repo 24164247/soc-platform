@@ -432,6 +432,27 @@ class CollectorSettings(BaseSettings):
     tls_port: int = 6514
 
 
+class SyslogBridgeSettings(BaseSettings):
+    """Ingests syslog-ng files into the SIME raw/event pipeline.
+
+    syslog-ng already receives device logs on 514/601, but its output used to
+    stop at Filebeat/Elasticsearch. This bridge reads the same files, keeps the
+    sender IP that syslog-ng writes, and feeds ``ingest_raw_lines`` so router,
+    firewall, DNS, DHCP and VPN logs become first-class SIME events.
+    """
+
+    model_config = _config("SIME_SYSLOG_BRIDGE_")
+
+    enabled: bool = True
+    path: str = "/var/log/remote"
+    cursor_path: str = "/var/lib/sime-syslog-bridge/cursor.json"
+    poll_seconds: int = Field(default=2, ge=1, le=60)
+    max_lines_per_poll: int = Field(default=1000, ge=1, le=10000)
+    # Do not replay logs older than this after downtime (7 days by default).
+    # 0 disables the cutoff.
+    max_replay_age_seconds: int = Field(default=604800, ge=0, le=2592000)
+
+
 class AgentIngestSettings(BaseSettings):
     """SIME endpoint-agent intake — per-agent enrollment or a shared secret.
 
@@ -563,6 +584,7 @@ class Settings(BaseSettings):
     wazuh_indexer: WazuhIndexerSettings = Field(default_factory=WazuhIndexerSettings)
     wazuh_archive: WazuhArchiveSettings = Field(default_factory=WazuhArchiveSettings)
     collector: CollectorSettings = Field(default_factory=CollectorSettings)
+    syslog_bridge: SyslogBridgeSettings = Field(default_factory=SyslogBridgeSettings)
     agent_ingest: AgentIngestSettings = Field(default_factory=AgentIngestSettings)
     health: HealthCheckSettings = Field(default_factory=HealthCheckSettings)
     handoff: HandoffSettings = Field(default_factory=HandoffSettings)

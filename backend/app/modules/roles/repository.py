@@ -24,6 +24,7 @@ from app.db.models.identity import (
     UserRole,
 )
 
+
 # ═══════════════════════════════════════════════════════════════════
 # الأدوار
 # ═══════════════════════════════════════════════════════════════════
@@ -115,7 +116,7 @@ async def members_by_role_ids(
         .group_by(UserRole.role_id)
     )
 
-    mapping: dict[uuid.UUID, int] = {role_id: 0 for role_id in role_ids}
+    mapping: dict[uuid.UUID, int] = dict.fromkeys(role_ids, 0)
     for role_id, count in result.all():
         mapping[role_id] = int(count)
     return mapping

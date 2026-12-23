@@ -1,4 +1,8 @@
-# database — قاعدة البيانات الوصفية
+# database — أرشيف مخطط قاعدة البيانات الوصفية
+
+> **تنبيه:** هذا المجلد أرشيف توثيقي. تهجيرات التشغيل الفعلية في
+> `backend/migrations/` بموجب `backend/alembic.ini`، وهي التي تُنسخ داخل
+> صورة الـ API. لا تنفّذ `alembic upgrade head` من هنا.
 
 PostgreSQL. **لا يُخزَّن هنا أي حدث أمني أو سجل** — تلك في Elasticsearch.
 هنا البيانات العلائقية فقط: مستخدمون، أدوار، أصول، حالة التنبيهات، تدقيق.
@@ -18,14 +22,17 @@ PostgreSQL. **لا يُخزَّن هنا أي حدث أمني أو سجل** — 
 ## البنية
 
 ```
-database/
-├── alembic.ini              إعداد Alembic (بلا رابط اتصال — يُقرأ من التطبيق)
-├── SCHEMA.md                ★ وصف المخطط المتوافق مع ERD (24 جدولاً)
-├── VERIFICATION.md          تقرير التحقق المُولَّد من التنفيذ الفعلي
-└── migrations/
-    ├── env.py               بيئة التهجير (غير متزامنة، asyncpg)
-    ├── script.py.mako       قالب التهجير المُولَّد
-    └── versions/            ★ ملفات التهجير الفعلية
+backend/
+├── alembic.ini              ★ إعداد Alembic التشغيلي (بلا رابط اتصال)
+└── migrations/              ★ تهجيرات التشغيل الفعلية
+    ├── env.py
+    ├── script.py.mako
+    └── versions/
+
+database/                    أرشيف توثيقي فقط
+├── SCHEMA.md
+├── VERIFICATION.md
+└── migrations/              ← لا يُستخدم للتشغيل
 ```
 
 **الوصف الكامل للمخطط** — ERD ومرجع الأعمدة وجدول العلاقات ودلالات
@@ -34,7 +41,7 @@ database/
 ## التشغيل
 
 ```bash
-cd database
+cd backend
 
 alembic current                   # الإصدار المطبَّق حالياً
 alembic upgrade head              # تطبيق كل التهجيرات

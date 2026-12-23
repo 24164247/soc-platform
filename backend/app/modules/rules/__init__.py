@@ -207,6 +207,11 @@ def _level_severity(level: int) -> str:
     return "critical"
 
 
+def severity_for_level(level: int) -> str:
+    """Public alias so services/API derive the same severity label as the engine."""
+    return _level_severity(level)
+
+
 def _rule_groups(rule: dict[str, Any]) -> list[str]:
     """Return Wazuh groups whether the archive encodes them as text or a list."""
     raw = rule.get("groups")

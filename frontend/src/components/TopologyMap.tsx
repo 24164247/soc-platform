@@ -308,7 +308,7 @@ export function TopologyMap({ data }: { data: TopologyResponse }) {
           viewBox={`0 0 980 ${layout.height}`}
           role="img"
           aria-label="طوبولوجيا الشبكة والأجهزة"
-          style={{ width: '100%', height: 'auto' }}
+          style={{ width: '100%', height: '100%' }}
         >
           <defs>
             <filter id="topologyGlow" x="-40%" y="-40%" width="180%" height="180%">

@@ -95,3 +95,20 @@ backend/router_attrs.txt
 التوثيق*.docx
 التوثيق*.pdf
 SOC_Project_Idea.html
+
+# LAN scan output contains local inventory; keep it out of git
+assets/lan-discovery.json
+logs/native-syslog.log
+
+# Generated documentation capture artifacts (not source files)
+docs/figures-ch5-6/capture-log*.json
+docs/figures-ch5-6/source/*-latest.*
+
+# Test/coverage artifacts
+playwright-report/
+test-results/
+coverage/
+
+# Local Agent Manager worktrees/state
+.kilo/worktrees/
+.kilo/agent-manager.json

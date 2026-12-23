@@ -21,6 +21,11 @@ export type SourceType =
   | 'firewall'
   | 'web_server'
   | 'application'
+  | 'dns'
+  | 'dhcp'
+  | 'vpn'
+  | 'zeek'
+  | 'suricata'
   | 'unknown'
 
 export type ValidationStatus = 'valid' | 'partial' | 'invalid'

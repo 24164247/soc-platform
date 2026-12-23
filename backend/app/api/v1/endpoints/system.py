@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel, ConfigDict
@@ -73,17 +74,19 @@ async def data_lineage(
     ).all()
     tables = []
     for name, row_count in rows:
+        table_name = str(name)
+        count = int(str(row_count or 0))
         domain, purpose, handoff_relevant = _TABLE_PURPOSE.get(
-            name, ("other", "جدول مساند", False)
+            table_name, ("other", "جدول مساند", False)
         )
         tables.append(
             {
-                "table": name,
-                "rows": int(row_count or 0),
+                "table": table_name,
+                "rows": count,
                 "domain": domain,
                 "purpose": purpose,
                 "handoff_relevant": handoff_relevant,
-                "empty": int(row_count or 0) == 0,
+                "empty": count == 0,
             }
         )
     return {
@@ -301,16 +304,20 @@ async def stack_overview(
         try:
             cat = await es.cat.indices(index="soc-*", format="json")
             es_status = "connected"
-            es_indices = [
-                {
-                    "index": row.get("index"),
-                    "health": row.get("health"),
-                    "docs_count": int(row.get("docs.count") or 0),
-                    "store_size": row.get("store.size"),
-                }
-                for row in cat
-            ]
-        except Exception as exc:  # noqa: BLE001
+            es_indices = []
+            for row in cat:
+                if not isinstance(row, dict):
+                    continue
+                index_row = cast(dict[str, Any], row)
+                es_indices.append(
+                    {
+                        "index": index_row.get("index"),
+                        "health": index_row.get("health"),
+                        "docs_count": int(str(index_row.get("docs.count") or 0)),
+                        "store_size": index_row.get("store.size"),
+                    }
+                )
+        except Exception as exc:
             es_status = f"error:{type(exc).__name__}"
 
     return {

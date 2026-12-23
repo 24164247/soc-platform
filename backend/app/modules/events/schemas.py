@@ -1,7 +1,6 @@
 """مخطوطات الأحداث — Phase 16 / UC-05."""
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 from typing import Any
 

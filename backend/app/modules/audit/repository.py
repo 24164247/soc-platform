@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,14 +43,14 @@ def _like_pattern(term: str) -> str:
 # تدقيق الدخول
 # ═══════════════════════════════════════════════════════════════════
 def _apply_login_filters(
-    statement: Select[tuple[LoginAudit]],
+    statement: Select[Any],
     *,
     username: str | None,
     result: str | None,
     ip: str | None,
     since: datetime | None,
     until: datetime | None,
-) -> Select[tuple[LoginAudit]]:
+) -> Select[Any]:
     """المرشّحات في موضع واحد — لأن العدّ والجلب يجب أن يتطابقا.
 
     ⚠️ تكرارها في استعلامين يُنتج `total` لا يطابق الصفوف المعروضة، وهو خطأ
@@ -85,7 +86,7 @@ async def list_login_audit(
     offset: int = 0,
     limit: int = 50,
 ) -> tuple[list[LoginAudit], int]:
-    filters = {
+    filters: dict[str, Any] = {
         "username": username,
         "result": result,
         "ip": ip,
@@ -112,7 +113,7 @@ async def list_login_audit(
 # تدقيق عمليات الكتابة
 # ═══════════════════════════════════════════════════════════════════
 def _apply_audit_filters(
-    statement: Select[tuple[AuditLog]],
+    statement: Select[Any],
     *,
     action: str | None,
     resource_type: str | None,
@@ -120,7 +121,7 @@ def _apply_audit_filters(
     user_id: uuid.UUID | None,
     since: datetime | None,
     until: datetime | None,
-) -> Select[tuple[AuditLog]]:
+) -> Select[Any]:
     if action:
         statement = statement.where(AuditLog.action == action)
     if resource_type:
@@ -148,7 +149,7 @@ async def list_audit_log(
     offset: int = 0,
     limit: int = 50,
 ) -> tuple[list[AuditLog], int]:
-    filters = {
+    filters: dict[str, Any] = {
         "action": action,
         "resource_type": resource_type,
         "resource_id": resource_id,

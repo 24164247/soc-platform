@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 from uuid import UUID
 
@@ -80,33 +81,35 @@ async def list_alerts(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     session: AsyncSession = Depends(get_db_session),
-    _authorize: None = Depends(require_permission("alerts:read")),
+    principal: Principal = Depends(require_permission("alerts:read")),
 ) -> dict[str, Any]:
-    """يسترجع طابور التنبيهات المفتوحة."""
+    """يسترجع طابور التنبيهات المفتوحة ضمن نطاق الدور."""
     return await get_alert_queue_service(
-        session, status, severity, assignee_id, rule_id, page, page_size
+        session, status, severity, assignee_id, rule_id, page, page_size, principal
     )
 
 
 @router.get("/stats", name="alert_stats")
 async def get_stats(
     session: AsyncSession = Depends(get_db_session),
-    _authorize: None = Depends(require_permission("alerts:read")),
+    principal: Principal = Depends(require_permission("alerts:read")),
 ) -> dict[str, Any]:
-    """إحصائيات سريعة للتنبيهات."""
-    return await stats_alerts_service(session)
+    """إحصائيات سريعة للتنبيهات ضمن نطاق الدور."""
+    return await stats_alerts_service(session, principal)
 
 
 @router.get("/stream", name="alerts_stream")
 async def alerts_stream(
-    _authorize: None = Depends(require_permission("alerts:read")),
+    principal: Principal = Depends(require_permission("alerts:read")),
 ) -> StreamingResponse:
     """بث حيّ للتنبيهات المفتوحة — SSE كل 5 ثوانٍ."""
-    async def event_stream():
+    async def event_stream() -> AsyncIterator[str]:
         while True:
             async with get_session_factory()() as session:
-                queue = await get_alert_queue_service(session, page=1, page_size=15)
-                stats = await stats_alerts_service(session)
+                queue = await get_alert_queue_service(
+                    session, page=1, page_size=15, principal=principal
+                )
+                stats = await stats_alerts_service(session, principal)
             payload = {
                 "alerts": queue["items"],
                 "total": queue["total"],
@@ -137,10 +140,10 @@ async def rule_fp_rate(
 async def get_alert(
     alert_id: str,
     session: AsyncSession = Depends(get_db_session),
-    _authorize: None = Depends(require_permission("alerts:read")),
+    principal: Principal = Depends(require_permission("alerts:read")),
 ) -> dict[str, Any]:
-    """يسترجع تفاصيل تنبيه واحد."""
-    alert = await get_alert_detail_service(session, alert_id)
+    """يسترجع تفاصيل تنبيه واحد ضمن نطاق الدور."""
+    alert = await get_alert_detail_service(session, alert_id, principal)
     if not alert:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
     return _alert_to_dict(alert)
@@ -157,7 +160,7 @@ async def acknowledge(
 ) -> dict[str, Any]:
     """يُقرّ المحلل التنبيه."""
     alert = await acknowledge_alert_service(
-        session, alert_id, _ctx.user_id, payload.comment
+        session, alert_id, _ctx.user_id, payload.comment, principal=_ctx
     )
     if not alert:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
@@ -173,7 +176,7 @@ async def assign(
 ) -> dict[str, Any]:
     """يُسند التنبيه إلى محلل."""
     alert = await assign_alert_service(
-        session, alert_id, payload.assignee_id, _ctx.user_id
+        session, alert_id, payload.assignee_id, _ctx.user_id, principal=_ctx
     )
     if not alert:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
@@ -189,7 +192,13 @@ async def close(
 ) -> dict[str, Any]:
     """يُغلق التنبيه."""
     alert = await close_alert_service(
-        session, alert_id, _ctx.user_id, payload.reason, payload.comment, payload.fp_label
+        session,
+        alert_id,
+        _ctx.user_id,
+        payload.reason,
+        payload.comment,
+        payload.fp_label,
+        principal=_ctx,
     )
     if not alert:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
@@ -211,6 +220,7 @@ async def mark_false_positive(
         reason=payload.reason,
         confidence=payload.confidence,
         comment=payload.comment,
+        principal=_ctx,
     )
     if result is None:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
@@ -230,7 +240,9 @@ async def update_status(
     _ctx: Principal = Depends(require_permission("alerts:write")),
 ) -> dict[str, Any]:
     """يُحدّث حالة التنبيه."""
-    alert = await update_alert_status_service(session, alert_id, payload.status, _ctx.user_id)
+    alert = await update_alert_status_service(
+        session, alert_id, payload.status, _ctx.user_id, principal=_ctx
+    )
     if not alert:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
     return _alert_to_dict(alert)
@@ -247,6 +259,8 @@ async def relay_alert(
     لا يشترط اتصالاً لحظياً: يحدّث ``updated_at`` فيدخل الترحيل التدفق
     المعتمد على المؤشر، ويعيد المحاولة تلقائياً عند توفر الاتصال.
     """
+    if await get_alert_detail_service(session, alert_id, _ctx) is None:
+        raise HTTPException(status_code=404, detail="التنبيه غير موجود")
     result = await queue_alert_handoff_service(session, alert_id)
     if result is None:
         raise HTTPException(status_code=404, detail="التنبيه غير موجود")
@@ -259,10 +273,10 @@ async def relay_alert(
 async def get_notes(
     alert_id: str,
     session: AsyncSession = Depends(get_db_session),
-    _authorize: None = Depends(require_permission("alerts:read")),
+    principal: Principal = Depends(require_permission("alerts:read")),
 ) -> list[dict[str, Any]]:
-    """يسترجع تعليقات تنبيه."""
-    notes = await list_alert_notes_service(session, alert_id)
+    """يسترجع تعليقات تنبيه ضمن نطاق الدور."""
+    notes = await list_alert_notes_service(session, alert_id, principal)
     return [_note_to_dict(n) for n in notes]
 
 
@@ -274,13 +288,15 @@ async def add_note(
     _ctx: Principal = Depends(require_permission("alerts:write")),
 ) -> dict[str, Any]:
     """يُضيف تعليقاً على تنبيه."""
-    note = await create_alert_note_service(session, alert_id, _ctx.user_id, payload.body)
+    note = await create_alert_note_service(
+        session, alert_id, _ctx.user_id, payload.body, principal=_ctx
+    )
     return _note_to_dict(note)
 
 
 # ─── helpers ────────────────────────────────────────────────────────
 
-def _alert_to_dict(a) -> dict[str, Any]:
+def _alert_to_dict(a: Any) -> dict[str, Any]:
     return {
         "alert_id": a.alert_id,
         "event_id": a.event_id,
@@ -307,7 +323,7 @@ def _alert_to_dict(a) -> dict[str, Any]:
     }
 
 
-def _note_to_dict(n) -> dict[str, Any]:
+def _note_to_dict(n: Any) -> dict[str, Any]:
     return {
         "id": n.id,
         "alert_id": n.alert_id,

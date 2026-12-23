@@ -27,12 +27,12 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    SmallInteger,
     String,
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB, UUID as PgUUID
+from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 import app.core.constants as constants
@@ -41,8 +41,10 @@ from app.core.constants import (
     AlertSeverity,
     AuditAction,
     LoginResult,
-    Permission,
     SystemRole,
+)
+from app.core.constants import (
+    Permission as PermissionEnum,
 )
 from app.db.base import Base, CreatedAtMixin, TimestampMixin
 from app.db.mixins import (
@@ -50,8 +52,8 @@ from app.db.mixins import (
     BigIntPrimaryKey,
     SoftDeleteMixin,
     UUIDPrimaryKey,
-    enum_check,
     empty_text_array_check,
+    enum_check,
     non_negative_check,
     sql_string_list,
 )
@@ -184,7 +186,7 @@ class Permission(UUIDPrimaryKey, TimestampMixin, Base):
 
     __tablename__ = "permissions"
     __table_args__ = (
-        enum_check("code", Permission),
+        enum_check("code", PermissionEnum),
         # ثبات الشكل: `code` يساوي `resource:action` دائماً. بدونه يمكن
         # تسجيل صفّ يقول resource=events وaction=read وcode=alerts:read —
         # فيصبح للصلاحية تعريفان متناقضان.

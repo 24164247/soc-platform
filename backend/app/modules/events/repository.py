@@ -22,6 +22,7 @@ PostgreSQL المحلية. لا يوجد أي مسار قراءة يمر عبر 
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -46,12 +47,31 @@ def _as_utc(dt: datetime | None) -> datetime | None:
 # البحث والتفصيل
 # ═══════════════════════════════════════════════════════════════════
 
+def _scope_where(
+    scope_group_ids: frozenset[uuid.UUID] | None,
+    where: list[str],
+    add: Any,
+) -> None:
+    """Adds a data-scope predicate on ``normalized_events.asset_id``."""
+    if scope_group_ids is None:
+        return
+    if not scope_group_ids:
+        where.append("1 = 0")
+        return
+    placeholders = [add(f"scope{i}", group_id) for i, group_id in enumerate(scope_group_ids)]
+    where.append(
+        "asset_id IN (SELECT asset_id::text FROM asset_group_members "
+        f"WHERE asset_group_id IN ({', '.join(placeholders)}))"
+    )
+
+
 async def search_events(
     session: AsyncSession,
     params: dict[str, Any],
     *,
     page: int = 1,
     page_size: int = 50,
+    scope_group_ids: frozenset[uuid.UUID] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """يبحث في الأحداث عبر SQL (PostgreSQL) مع ترقيم وتصفية.
 
@@ -110,11 +130,12 @@ async def search_events(
             f"(raw_message ILIKE {add('search', f'%{search}%')} "
             f"OR payload->>'message' ILIKE {add('search2', f'%{search}%')})"
         )
+    _scope_where(scope_group_ids, where, add)
 
     where_sql = " AND ".join(where)
     from_clause = "FROM normalized_events" + (f" WHERE {where_sql}" if where_sql else "")
 
-    total = (
+    total: int = (
         await session.execute(text(f"SELECT count(*) {from_clause}"), p)
     ).scalar_one()
 
@@ -145,15 +166,35 @@ async def search_events(
     return events, int(total)
 
 
-async def get_event_by_id(session: AsyncSession, event_id: str) -> dict[str, Any] | None:
-    """يسترجع حدثاً واحداً كاملاً (payload) عبر event_id."""
+async def get_event_by_id(
+    session: AsyncSession,
+    event_id: str,
+    *,
+    scope_group_ids: frozenset[uuid.UUID] | None = None,
+) -> dict[str, Any] | None:
+    """يسترجع حدثاً واحداً كاملاً (payload) عبر event_id ضمن النطاق."""
+    where = ["event_id = :eid"]
+    params: dict[str, Any] = {"eid": event_id}
+    if scope_group_ids is not None:
+        if not scope_group_ids:
+            return None
+        placeholders = []
+        for index, group_id in enumerate(scope_group_ids):
+            key = f"scope{index}"
+            params[key] = group_id
+            placeholders.append(f":{key}")
+        where.append(
+            "asset_id IN (SELECT asset_id::text FROM asset_group_members "
+            f"WHERE asset_group_id IN ({', '.join(placeholders)}))"
+        )
     row = (
         await session.execute(
             text(
                 "SELECT event_id, event_timestamp, source_type, severity, quality_status, "
-                "payload, raw_message FROM normalized_events WHERE event_id = :eid"
+                "payload, raw_message FROM normalized_events WHERE "
+                + " AND ".join(where)
             ),
-            {"eid": event_id},
+            params,
         )
     ).first()
     if row is None:

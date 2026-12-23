@@ -66,6 +66,8 @@ const SOURCES: Array<{ id: string; label: string }> = [
   { id: 'dns', label: 'DNS' },
   { id: 'dhcp', label: 'DHCP' },
   { id: 'vpn', label: 'VPN' },
+  { id: 'zeek', label: 'Zeek' },
+  { id: 'suricata', label: 'Suricata' },
 ]
 
 const FORMAT_LABELS: Record<string, string> = {

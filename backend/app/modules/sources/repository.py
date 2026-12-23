@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +30,7 @@ def _like_pattern(term: str) -> str:
 # القراءة
 # ═══════════════════════════════════════════════════════════════════
 def _apply_filters(
-    statement: Select[tuple[LogSource]],
+    statement: Select[Any],
     *,
     search: str | None,
     source_type: str | None,
@@ -38,7 +39,7 @@ def _apply_filters(
     asset_id: uuid.UUID | None,
     collector_type: str | None,
     is_active: bool | None,
-) -> Select[tuple[LogSource]]:
+) -> Select[Any]:
     """المرشّحات في موضع واحد — لأن العدّ والجلب يجب أن يتطابقا."""
     statement = statement.where(LogSource.deleted_at.is_(None))
 
@@ -81,7 +82,7 @@ async def list_log_sources(
     limit: int = 50,
 ) -> tuple[list[LogSource], int]:
     """صفحة مصادر + العدد الكلّي المطابق للمرشّحات."""
-    filters = {
+    filters: dict[str, Any] = {
         "search": search,
         "source_type": source_type,
         "status": status,

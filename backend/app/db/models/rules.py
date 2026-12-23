@@ -30,15 +30,15 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
-    CheckConstraint,
     DateTime,
     Index,
+    Integer,
     SmallInteger,
     String,
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import AlertSeverity, RuleSource
@@ -62,9 +62,13 @@ class Rule(TimestampMixin, Base):
         # قد تستخدم مدى أوسع قليلاً. القيد يمنع رقماً سالباً أو فلكياً
         # ينتج من خطأ تفكيك لا من قاعدة حقيقية.
         int_range_check("level", 0, 16),
+        int_range_check("threshold", 1, 100000),
+        int_range_check("window_sec", 1, 86400, allow_null=True),
+        int_range_check("dedup_window_sec", 1, 604800),
         enum_check("source", RuleSource),
         Index("ix_rules_level", "level"),
         Index("ix_rules_is_enabled", "is_enabled"),
+        Index("ix_rules_is_builtin", "is_builtin"),
         Index("ix_rules_groups", "groups", postgresql_using="gin"),
         Index("ix_rules_mitre_techniques", "mitre_techniques", postgresql_using="gin"),
         {
@@ -115,6 +119,47 @@ class Rule(TimestampMixin, Base):
         String(16),
         nullable=True,
         comment="خطورة بديلة يقرّرها المحلل — NULL يعني استخدام level الخام",
+    )
+    title: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="عنوان مختصر يظهر في التنبيه — NULL يعني استخدام name",
+    )
+    match_conditions: Mapped[dict[str, object]] = mapped_column(
+        JSONB,
+        nullable=False,
+        server_default=text("'{}'::jsonb"),
+        comment="شروط المطابقة على الحدث الموحّد: field -> [قيم محتملة] (AND بين الحقول)",
+    )
+    threshold: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default=text("1"),
+        comment="عدد التكرار المطلوب قبل إنشاء التنبيه",
+    )
+    window_sec: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        server_default=text("300"),
+        comment="نافذة زمنية (ثوانٍ) لحساب عتبة التكرار",
+    )
+    dedup_window_sec: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default=text("3600"),
+        comment="نافذة إزالة التكرار (ثوانٍ) لدمج التنبيهات المتشابهة",
+    )
+    tags: Mapped[list[str]] = mapped_column(
+        ARRAY(Text),
+        nullable=False,
+        server_default=server_default_empty_text_array(),
+        comment="وسوم تصنيفية للقاعدة",
+    )
+    is_builtin: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("false"),
+        comment="قاعدة مدمجة تُزرع مع المنصة — تُعدّل وتُعطّل ولا تُحذف",
     )
     last_synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

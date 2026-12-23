@@ -3,6 +3,7 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { eventsApi, type EventItem, type EventListResponse } from '../lib/eventsApi'
 import { severityClass } from '../components/charts'
 
@@ -183,9 +184,14 @@ export function EventsPage() {
           <h2 className="page__title">استكشاف الأحداث</h2>
           <p className="page__subtitle">البحث المتقدم في الأحداث المفهرسة — UC-05</p>
         </div>
-        <button type="button" className="button button--secondary" onClick={() => setActiveFilters(!activeFilters)}>
-          {activeFilters ? 'إخفاء الفلاتر' : 'إظهار الفلاتر'}
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Link to="/query" className="button button--secondary">
+            البحث بلغة SPL
+          </Link>
+          <button type="button" className="button button--secondary" onClick={() => setActiveFilters(!activeFilters)}>
+            {activeFilters ? 'إخفاء الفلاتر' : 'إظهار الفلاتر'}
+          </button>
+        </div>
       </header>
 
       {/* Filters */}
@@ -239,6 +245,8 @@ export function EventsPage() {
                 <option value="dns" />
                 <option value="dhcp" />
                 <option value="vpn" />
+                <option value="zeek" />
+                <option value="suricata" />
               </datalist>
             </div>
             <div className="form__field">

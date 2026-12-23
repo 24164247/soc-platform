@@ -29,6 +29,7 @@
             "category": { "type": "keyword" },
             "type": { "type": "keyword" },
             "action": { "type": "keyword" },
+            "dataset": { "type": "keyword" },
             "outcome": { "type": "keyword" },
             "reason": { "type": "keyword", "ignore_above": 2048 },
             "message": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 4096 } } },
@@ -78,6 +79,7 @@
             "transport": { "type": "keyword" },
             "protocol": { "type": "keyword" },
             "direction": { "type": "keyword" },
+            "community_id": { "type": "keyword" },
             "bytes": { "type": "long" },
             "packets": { "type": "long" }
           }
@@ -149,7 +151,15 @@
           "properties": {
             "path": { "type": "keyword", "ignore_above": 4096 },
             "name": { "type": "keyword" },
-            "size": { "type": "long" }
+            "size": { "type": "long" },
+            "hash": {
+              "type": "object",
+              "properties": {
+                "md5": { "type": "keyword" },
+                "sha1": { "type": "keyword" },
+                "sha256": { "type": "keyword" }
+              }
+            }
           }
         },
 
@@ -173,6 +183,7 @@
           "properties": {
             "id": { "type": "keyword" },
             "name": { "type": "keyword" },
+            "description": { "type": "keyword", "ignore_above": 2048 },
             "level": { "type": "byte" },
             "groups": { "type": "keyword" },
             "source_engine": { "type": "keyword" },
@@ -246,6 +257,77 @@
           }
         },
 
+        "observer": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "keyword" },
+            "name": { "type": "keyword" },
+            "product": { "type": "keyword" },
+            "vendor": { "type": "keyword" },
+            "version": { "type": "keyword" }
+          }
+        },
+
+        "http": {
+          "type": "object",
+          "properties": {
+            "version": { "type": "keyword" },
+            "host": { "type": "keyword" },
+            "method": { "type": "keyword" },
+            "request": {
+              "type": "object",
+              "properties": {
+                "method": { "type": "keyword" },
+                "bytes": { "type": "long" },
+                "user_agent": { "type": "keyword", "ignore_above": 2048 }
+              }
+            },
+            "response": {
+              "type": "object",
+              "properties": {
+                "status_code": { "type": "integer" },
+                "bytes": { "type": "long" },
+                "mime_type": { "type": "keyword" }
+              }
+            }
+          }
+        },
+
+        "url": {
+          "type": "object",
+          "properties": {
+            "full": { "type": "keyword", "ignore_above": 4096 },
+            "domain": { "type": "keyword" },
+            "scheme": { "type": "keyword" },
+            "path": { "type": "keyword", "ignore_above": 4096 },
+            "query": { "type": "keyword", "ignore_above": 4096 }
+          }
+        },
+
+        "tls": {
+          "type": "object",
+          "properties": {
+            "version": { "type": "keyword" },
+            "cipher": { "type": "keyword" },
+            "server_name": { "type": "keyword" },
+            "established": { "type": "boolean" },
+            "client": {
+              "type": "object",
+              "properties": {
+                "ja3": { "type": "keyword" },
+                "ja4": { "type": "keyword" }
+              }
+            },
+            "server": {
+              "type": "object",
+              "properties": {
+                "ja3s": { "type": "keyword" },
+                "ja4s": { "type": "keyword" }
+              }
+            }
+          }
+        },
+
         "tags": { "type": "keyword" },
         "labels": { "type": "object", "dynamic": "true" }
       }
@@ -253,6 +335,6 @@
   },
   "_meta": {
     "description": "الحدث الموحّد — ECS + soc.*. عقد طبقة التوحيد، dynamic:strict.",
-    "version": 1
+    "version": 2
   }
 }

@@ -28,6 +28,7 @@ import time
 import uuid
 from contextlib import suppress
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -210,7 +211,7 @@ async def _test_tcp_connectivity(
         diagnostics.error_message = str(e)
         if e.errno == errno.EHOSTUNREACH:
             diagnostics.suggestion = "المضيف غير قابل للوصول — تحقق من الشبكة"
-        elif e.errno == errno.ENETUNREREACH:
+        elif e.errno == errno.ENETUNREACH:
             diagnostics.suggestion = "الشبكة غير قابلة للوصول"
         else:
             diagnostics.suggestion = "راجع رسالة الخطأ أعلاه للتشخيص"
@@ -863,7 +864,7 @@ async def discover_source_ports_service(
     payload: SourceDiscoveryRequest,
 ) -> SourceDiscoveryResult:
     """يختبر كل منافذ العائلة بالتوازي ويعيد توصية واضحة."""
-    async def probe(profile) -> SourcePortProbe:
+    async def probe(profile: Any) -> SourcePortProbe:
         result = await _test_connectivity_impl(
             profile.collector_type,
             profile.protocol,

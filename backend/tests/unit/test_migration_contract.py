@@ -40,7 +40,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _VERSIONS_DIR = _REPO_ROOT / "backend" / "migrations" / "versions"
 
 _ROOT = "5637c15ca53a"
-_HEAD = "0012_drop_notes_saved_views"
+_HEAD = "0016_rules_management"
 
 
 def _load(path: Path) -> Any:

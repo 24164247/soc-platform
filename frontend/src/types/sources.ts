@@ -23,6 +23,8 @@ export type SourceType =
   | 'dns'
   | 'dhcp'
   | 'vpn'
+  | 'zeek'
+  | 'suricata'
   | 'unknown'
 
 export type CollectorType =
@@ -31,6 +33,8 @@ export type CollectorType =
   | 'filebeat'
   | 'winlogbeat'
   | 'api_push'
+  | 'zeek'
+  | 'suricata'
   | 'manual'
 
 export type SourceProtocol = 'udp' | 'tcp' | 'tls'
@@ -224,6 +228,8 @@ export const COLLECTOR_TYPE_LABELS: Record<string, string> = {
   filebeat: 'Filebeat',
   winlogbeat: 'Winlogbeat',
   api_push: 'دفع API',
+  zeek: 'Zeek',
+  suricata: 'Suricata',
   manual: 'يدوي',
 }
 
@@ -257,5 +263,7 @@ export const SOURCE_TYPE_LABELS: Record<string, string> = {
   dns: 'DNS',
   dhcp: 'DHCP',
   vpn: 'VPN',
+  zeek: 'Zeek (مستشعر شبكة)',
+  suricata: 'Suricata (IDS)',
   unknown: 'غير معروف',
 }

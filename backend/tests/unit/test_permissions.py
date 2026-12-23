@@ -286,15 +286,15 @@ def test_the_guard_carries_an_introspectable_marker() -> None:
     """
     guard = require_permission(Permission.QUALITY_REPROCESS)
 
-    assert getattr(guard, "required_permissions") == ("quality:reprocess",)
-    assert getattr(guard, "any_of") is False
+    assert guard.required_permissions == ("quality:reprocess",)
+    assert guard.any_of is False
 
 
 def test_any_of_marker_is_recorded_too() -> None:
     guard = require_permission("audit:read", "system:admin", any_of=True)
 
-    assert getattr(guard, "any_of") is True
-    assert getattr(guard, "required_permissions") == ("audit:read", "system:admin")
+    assert guard.any_of is True
+    assert guard.required_permissions == ("audit:read", "system:admin")
 
 
 def test_a_principal_is_structurally_compatible_with_the_audit_protocol() -> None:

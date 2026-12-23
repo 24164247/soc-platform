@@ -30,7 +30,9 @@ normalization/
 │   ├── application.yml     JSON عام → ECS
 │   ├── dns.yml             BIND / Unbound / dnsmasq / Windows DNS → ECS
 │   ├── dhcp.yml            ISC / Kea / dnsmasq / Windows DHCP → ECS
-│   └── vpn.yml             OpenVPN / IPsec / WireGuard / AnyConnect → ECS
+│   ├── vpn.yml             OpenVPN / IPsec / WireGuard / AnyConnect → ECS
+│   ├── suricata.yml        Suricata EVE JSON (alert/dns/http/tls/flow/...) → ECS
+│   └── zeek.yml            Zeek JSON logs (conn/dns/http/tls/notice/...) → ECS
 └── severity/
     └── mapping.yml         rule.level (1-15) → severity_label
 ```

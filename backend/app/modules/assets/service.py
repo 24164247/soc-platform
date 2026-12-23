@@ -35,6 +35,7 @@ from app.modules.assets.schemas import (
     AssetTimelineResponse,
     AssetUpdate,
 )
+from app.modules.assets.scope import asset_is_visible
 
 _MAC_RE = re.compile(r"^(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$")
 
@@ -212,14 +213,16 @@ async def _items_with_identifiers(
 
 
 async def get_asset_item_service(
-    session: AsyncSession, asset_id: UUID
+    session: AsyncSession,
+    asset_id: UUID,
+    principal: Principal,
 ) -> AssetListItem:
     asset = (
         await session.execute(
             select(Asset).where(Asset.id == asset_id, Asset.deleted_at.is_(None))
         )
     ).scalar_one_or_none()
-    if asset is None:
+    if asset is None or not await asset_is_visible(session, asset_id, principal):
         raise NotFoundError("الأصل غير موجود")
     items = await _items_with_identifiers(session, [asset])
     return items[0]
@@ -228,6 +231,7 @@ async def get_asset_item_service(
 
 async def list_assets_service(
     session: AsyncSession,
+    principal: Principal,
     *,
     search: str | None = None,
     asset_type: str | None = None,
@@ -236,7 +240,7 @@ async def list_assets_service(
     page: int = 1,
     page_size: int = 50,
 ) -> AssetListResponse:
-    """خدمة جلب قائمة الأصول."""
+    """خدمة جلب قائمة الأصول ضمن نطاق بيانات الدور."""
     items, total = await list_assets(
         session,
         search=search,
@@ -245,6 +249,7 @@ async def list_assets_service(
         environment=environment,
         page=page,
         page_size=page_size,
+        scope_group_ids=None if principal.is_unrestricted else principal.data_scope_group_ids,
     )
     return AssetListResponse(
         items=await _items_with_identifiers(session, items),
@@ -332,7 +337,7 @@ async def update_asset_service(
         select(Asset).where(Asset.id == asset_id, Asset.deleted_at.is_(None))
     )
     asset = result.scalar_one_or_none()
-    if asset is None:
+    if asset is None or not await asset_is_visible(session, asset_id, principal):
         raise NotFoundError("الأصل غير موجود")
 
     before = {
@@ -392,10 +397,9 @@ async def delete_asset_service(
         select(Asset).where(Asset.id == asset_id, Asset.deleted_at.is_(None))
     )
     asset = result.scalar_one_or_none()
-    if asset is None:
+    if asset is None or not await asset_is_visible(session, asset_id, principal):
         raise NotFoundError("الأصل غير موجود")
     asset.deleted_at = datetime.now(UTC)
-    asset.deleted_by = principal.user_id
     await record_audit(
         session,
         action=AuditAction.DELETE,
@@ -413,6 +417,7 @@ async def delete_asset_service(
 async def get_asset_timeline_service(
     session: AsyncSession,
     asset_id: UUID,
+    principal: Principal,
     *,
     limit: int = 50,
 ) -> AssetTimelineResponse:
@@ -422,7 +427,7 @@ async def get_asset_timeline_service(
             select(Asset).where(Asset.id == asset_id, Asset.deleted_at.is_(None))
         )
     ).scalar_one_or_none()
-    if asset is None:
+    if asset is None or not await asset_is_visible(session, asset_id, principal):
         raise NotFoundError("الأصل غير موجود")
 
     events = list(
@@ -481,6 +486,7 @@ async def get_asset_timeline_service(
 async def get_asset_risk_service(
     session: AsyncSession,
     asset_id: UUID,
+    principal: Principal,
 ) -> AssetRiskResponse:
     """درجة خطر الأصل محسوبة من التنبيهات المفتوحة."""
     asset = (
@@ -488,7 +494,7 @@ async def get_asset_risk_service(
             select(Asset).where(Asset.id == asset_id, Asset.deleted_at.is_(None))
         )
     ).scalar_one_or_none()
-    if asset is None:
+    if asset is None or not await asset_is_visible(session, asset_id, principal):
         raise NotFoundError("الأصل غير موجود")
 
     rows = list(

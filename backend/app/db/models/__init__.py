@@ -20,6 +20,23 @@
 
 from __future__ import annotations
 
+# ─── ٥. التنبيه الأوّلي ودورة حياته ─────────────────────────────────
+from app.db.models.alerts import AlertNote, AlertState, FpFeedback
+
+# ─── ٢. الأصول — الجسر بين الأحداث وأجهزتها ─────────────────────────
+from app.db.models.assets import (
+    Asset,
+    AssetGroup,
+    AssetGroupMember,
+    AssetIdentifier,
+)
+
+# ─── ٦.١ الأحداث المركزية الموحّدة (SIME) ─────────────────────────
+from app.db.models.events import NormalizedEvent, RawEvent
+
+# ─── ٧. التسليم الآلي للمشروعين 2 و3 ───────────────────────────────
+from app.db.models.handoff import HandoffSubscription
+
 # ─── ١. الهوية والصلاحيات — مرجع حقول التدقيق في كل الجداول الأخرى ──
 from app.db.models.identity import (
     ApiKey,
@@ -34,31 +51,14 @@ from app.db.models.identity import (
     UserRole,
 )
 
-# ─── ٢. الأصول — الجسر بين الأحداث وأجهزتها ─────────────────────────
-from app.db.models.assets import (
-    Asset,
-    AssetGroup,
-    AssetGroupMember,
-    AssetIdentifier,
-)
-
-# ─── ٣. المصادر والمُجمِّعات ─────────────────────────────────────────
-from app.db.models.sources import Collector, LogSource
+# ─── ٦. جودة الحدث ──────────────────────────────────────────────────
+from app.db.models.quality import DlqRecord
 
 # ─── ٤. القواعد ─────────────────────────────────────────────────────
 from app.db.models.rules import Rule
 
-# ─── ٥. التنبيه الأوّلي ودورة حياته ─────────────────────────────────
-from app.db.models.alerts import AlertNote, AlertState, FpFeedback
-
-# ─── ٦. جودة الحدث ──────────────────────────────────────────────────
-from app.db.models.quality import DlqRecord
-
-# ─── ٦.١ الأحداث المركزية الموحّدة (SIME) ─────────────────────────
-from app.db.models.events import NormalizedEvent, RawEvent
-
-# ─── ٧. التسليم الآلي للمشروعين 2 و3 ───────────────────────────────
-from app.db.models.handoff import HandoffSubscription
+# ─── ٣. المصادر والمُجمِّعات ─────────────────────────────────────────
+from app.db.models.sources import Collector, LogSource
 
 # ─── ٨. إعدادات النظام والتكاملات ───────────────────────────────────
 from app.db.models.system import Integration, SystemSetting

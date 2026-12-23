@@ -16,10 +16,10 @@ PostgreSQL، وقراءته للعرض والبحث. هذا المستودع ه�
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,13 +34,14 @@ def _as_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def _iso(v: Any) -> str | None:
     if isinstance(v, datetime):
-        return _as_utc(v).isoformat().replace("+00:00", "Z")
+        normalized = _as_utc(v)
+        return normalized.isoformat().replace("+00:00", "Z") if normalized else None
     if isinstance(v, str):
         return v
     return None
@@ -76,7 +77,7 @@ async def persist_event_to_db(
         "valid": "complete",
         "partial": "partial",
         "invalid": "unparsed",
-    }.get(validation_status, "unparsed")
+    }.get(validation_status if isinstance(validation_status, str) else "", "unparsed")
 
     values = {
         "event_id": event_id,
@@ -125,8 +126,9 @@ async def persist_event_to_db(
     try:
         result = await session.execute(stmt)
         await session.commit()
-        return event_id, bool(result.rowcount and result.rowcount > 0)
-    except Exception as exc:  # noqa: BLE001
+        rowcount = int(getattr(result, "rowcount", 0) or 0)
+        return event_id, rowcount > 0
+    except Exception as exc:
         await session.rollback()
         logger.error("pg_event_persist_failed", event_id=event_id, error=str(exc))
         raise
@@ -141,7 +143,7 @@ def _parse_event_timestamp(event: dict[str, Any]) -> datetime:
             return _as_utc(dt)  # type: ignore[return-value]
         except (ValueError, TypeError):
             pass
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _first(v: Any) -> str | None:
@@ -176,8 +178,6 @@ async def query_events_pg(
     يُعيد (قائمة أحداث payload، العدد الكلي). جميع الفلاتر اختيارية؛
     و`search` نصي فوق raw_message/message عبر ILIKE (بسيط لكن آمن).
     """
-    base = select(NormalizedEvent)
-    count_base = select(text("count(*)"))
     from_base = "FROM normalized_events WHERE 1=1"
     where: list[str] = []
     params: dict[str, Any] = {}
@@ -213,7 +213,7 @@ async def query_events_pg(
     where_sql = " AND ".join(where) if where else ""
     from_clause = f"{from_base} {'AND ' + where_sql if where_sql else ''}"
 
-    total = (
+    total: int = (
         await session.execute(text(f"SELECT count(*) {from_clause}"), params)
     ).scalar_one()
 

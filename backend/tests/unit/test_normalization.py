@@ -226,3 +226,92 @@ def test_source_family_decoders_produce_schema_valid_events(
     assert event["event"]["category"] == category
     if action:
         assert event["event"]["action"] == action
+
+@pytest.mark.parametrize(
+    ("channel", "provider", "message", "expected_family", "expected_action"),
+    [
+        (
+            "Microsoft-Windows-DNS-Client/Operational",
+            "Microsoft-Windows-DNS-Client",
+            "DNS query failed with NXDOMAIN",
+            "dns",
+            "dns_resolution_failed",
+        ),
+        (
+            "Microsoft-Windows-DHCPv6-Client/Operational",
+            "Microsoft-Windows-DHCPv6-Client",
+            "DHCP NAK lease declined",
+            "dhcp",
+            "dhcp_assignment_failed",
+        ),
+        (
+            "Microsoft-Windows-VPN/Operational",
+            "Microsoft-Windows-VPN",
+            "VPN authentication failed",
+            "vpn",
+            "vpn_session_failed",
+        ),
+    ],
+)
+def test_windows_network_channel_is_detected_from_channel_family(
+    channel: str,
+    provider: str,
+    message: str,
+    expected_family: str,
+    expected_action: str,
+) -> None:
+    line = json.dumps(
+        {
+            "Timestamp": "2026-12-13T18:00:00Z",
+            "EventID": "1",
+            "Channel": channel,
+            "Computer": "windows-lab",
+            "Provider": provider,
+            "Message": message,
+        }
+    )
+    raw = build_raw_envelope(
+        line,
+        source_type="windows",
+        collector_id="windows-agent",
+        source_name=channel,
+        original_format="json",
+    )
+
+    event, _ = normalize_raw_to_event(raw, f"evt-{expected_family}-channel")
+
+    assert event is not None
+    assert event["collector"]["source_type"] == expected_family
+    assert event["event"]["action"] == expected_action
+    assert event["labels"]["original_source_type"] == "windows"
+    assert event["soc"]["detected_source_type"] == expected_family
+
+
+def test_powershell_content_does_not_masquerade_as_dns_dhcp_or_vpn() -> None:
+    line = json.dumps(
+        {
+            "Timestamp": "2026-12-13T18:00:00Z",
+            "EventID": "4104",
+            "Channel": "Microsoft-Windows-PowerShell/Operational",
+            "Computer": "windows-lab",
+            "Provider": "Microsoft-Windows-PowerShell",
+            "Message": (
+                "Get-DnsClientServerAddress; ipconfig /release; "
+                "vpn client connect; dhcp scope audit"
+            ),
+        }
+    )
+    raw = build_raw_envelope(
+        line,
+        source_type="windows",
+        collector_id="windows-agent",
+        source_name="Microsoft-Windows-PowerShell/Operational",
+        original_format="json",
+    )
+
+    event, _ = normalize_raw_to_event(raw, "evt-powershell-family-noise")
+
+    assert event is not None
+    assert event["collector"]["source_type"] == "windows"
+    action = str(event["event"].get("action") or "")
+    assert not action.startswith(("dns_", "dhcp_", "vpn_"))

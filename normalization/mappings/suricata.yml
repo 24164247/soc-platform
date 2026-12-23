@@ -1,0 +1,82 @@
+# Suricata EVE JSON -> SIME normalized event (ECS)
+kind: json_structured
+observer:
+  product: Suricata
+  vendor: OISF
+alert_severity_map:
+  1: 12
+  2: 8
+  3: 5
+  4: 4
+alert_risk_map:
+  1: 85
+  2: 65
+  3: 45
+  4: 30
+event_types:
+  alert:
+    kind: alert
+    category: [intrusion_detection, network]
+    type: [info]
+    action: ids_alert
+    severity: 8
+  dns:
+    kind: event
+    category: [network]
+    type: [protocol, info]
+    action: dns_query
+    severity: 3
+  http:
+    kind: event
+    category: [network, web]
+    type: [info]
+    action: http_request
+    severity: 3
+  tls:
+    kind: event
+    category: [network, encryption]
+    type: [info]
+    action: tls_session
+    severity: 3
+  flow:
+    kind: event
+    category: [network]
+    type: [connection, info]
+    action: network_flow
+    severity: 2
+  ssh:
+    kind: event
+    category: [network]
+    type: [info]
+    action: ssh_connection
+    severity: 3
+  smb:
+    kind: event
+    category: [network, file]
+    type: [info]
+    action: smb_operation
+    severity: 3
+  fileinfo:
+    kind: event
+    category: [file, network]
+    type: [info]
+    action: file_observed
+    severity: 3
+  anomaly:
+    kind: event
+    category: [network]
+    type: [info]
+    action: network_anomaly
+    severity: 6
+  stats:
+    kind: event
+    category: [network]
+    type: [info]
+    action: sensor_stats
+    severity: 1
+default:
+  kind: event
+  category: [network]
+  type: [info]
+  action: suricata_event
+  severity: 3

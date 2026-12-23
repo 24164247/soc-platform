@@ -49,6 +49,7 @@
           "description": "أنواع ECS — مثل [start], [denied]."
         },
         "action": { "type": ["string", "null"], "description": "الفعل — authentication_failure، firewall_deny." },
+        "dataset": { "type": ["string", "null"], "description": "اسم مجموعة البيانات (ECS) مثل suricata.eve أو zeek.conn." },
         "outcome": { "type": "string", "enum": ["success", "failure", "unknown"], "description": "النتيجة." },
         "severity": { "type": "integer", "minimum": 1, "maximum": 15, "description": "خطورة Wazuh (1-15)." },
         "severity_label": { "type": "string", "enum": ["info", "low", "medium", "high", "critical"], "description": "تسمية الخطورة." },
@@ -90,6 +91,8 @@
       "properties": {
         "transport": { "type": ["string", "null"] },
         "protocol": { "type": ["string", "null"] },
+        "community_id": { "type": ["string", "null"] },
+        "bytes": { "type": ["integer", "null"] },
         "direction": { "type": "string", "enum": ["inbound", "outbound", "internal", "unknown"] }
       }
     },
@@ -166,7 +169,7 @@
         "description": { "type": ["string", "null"] },
         "level": { "type": ["integer", "null"] },
         "groups": { "type": "array", "items": { "type": "string" } },
-        "source_engine": { "type": ["string", "null"], "enum": ["wazuh", "soc", null] },
+        "source_engine": { "type": ["string", "null"], "enum": ["wazuh", "soc", "suricata", "zeek", null] },
         "compliance": {
           "type": ["object", "null"],
           "description": "تعيينات الامتثال من Wazuh (PCI-DSS، GDPR، ...).",
@@ -193,7 +196,7 @@
         "id": { "type": "string" },
         "type": { "type": ["string", "null"] },
         "version": { "type": ["string", "null"] },
-        "source_type": { "type": "string", "enum": ["windows", "linux", "network_device", "firewall", "web_server", "application", "dns", "dhcp", "vpn"] }
+        "source_type": { "type": "string", "enum": ["windows", "linux", "network_device", "firewall", "web_server", "application", "dns", "dhcp", "vpn", "zeek", "suricata"] }
       }
     },
     "pipeline": {
@@ -246,6 +249,77 @@
           }
         },
         "response_code": { "type": ["string", "null"] }
+      }
+    },
+    "observer": {
+      "type": ["object", "null"],
+      "description": "المستشعر الشبكي الذي التقط الحدث (ECS) — Suricata / Zeek.",
+      "properties": {
+        "type": { "type": ["string", "null"] },
+        "name": { "type": ["string", "null"] },
+        "product": { "type": ["string", "null"] },
+        "vendor": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] }
+      }
+    },
+    "http": {
+      "type": ["object", "null"],
+      "description": "حقول HTTP (ECS) من مستشعرات الشبكة.",
+      "properties": {
+        "version": { "type": ["string", "null"] },
+        "host": { "type": ["string", "null"] },
+        "method": { "type": ["string", "null"] },
+        "request": {
+          "type": ["object", "null"],
+          "properties": {
+            "method": { "type": ["string", "null"] },
+            "bytes": { "type": ["integer", "null"] },
+            "user_agent": { "type": ["string", "null"] }
+          }
+        },
+        "response": {
+          "type": ["object", "null"],
+          "properties": {
+            "status_code": { "type": ["integer", "null"] },
+            "bytes": { "type": ["integer", "null"] },
+            "mime_type": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "url": {
+      "type": ["object", "null"],
+      "description": "حقول الرابط (ECS).",
+      "properties": {
+        "full": { "type": ["string", "null"] },
+        "domain": { "type": ["string", "null"] },
+        "scheme": { "type": ["string", "null"] },
+        "path": { "type": ["string", "null"] },
+        "query": { "type": ["string", "null"] }
+      }
+    },
+    "tls": {
+      "type": ["object", "null"],
+      "description": "حقول TLS (ECS) من مستشعرات الشبكة.",
+      "properties": {
+        "version": { "type": ["string", "null"] },
+        "cipher": { "type": ["string", "null"] },
+        "server_name": { "type": ["string", "null"] },
+        "established": { "type": ["boolean", "null"] },
+        "client": {
+          "type": ["object", "null"],
+          "properties": {
+            "ja3": { "type": ["string", "null"] },
+            "ja4": { "type": ["string", "null"] }
+          }
+        },
+        "server": {
+          "type": ["object", "null"],
+          "properties": {
+            "ja3s": { "type": ["string", "null"] },
+            "ja4s": { "type": ["string", "null"] }
+          }
+        }
       }
     },
     "labels": { "type": "object", "description": "تسميات حرة." }

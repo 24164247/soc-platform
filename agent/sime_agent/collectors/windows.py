@@ -244,6 +244,17 @@ class WindowsEventLogCollector:
     def _warn_throttled(self, channel: str, message: str) -> None:
         now = time.monotonic()
         last = self._last_warning.get(channel, 0.0)
+        if _missing_channel(message):
+            # Optional channels (server roles) are absent on most hosts. That
+            # is expected with default collection, not an operator problem.
+            if last == 0.0:
+                self._last_warning[channel] = now
+                logger.info(
+                    "channel %s is not present on this host — skipped", channel
+                )
+            else:
+                logger.debug("channel %s still absent: %s", channel, message)
+            return
         if last == 0.0 or now - last >= 300:
             self._last_warning[channel] = now
             logger.warning("channel %s unavailable: %s", channel, message)
@@ -253,6 +264,22 @@ class WindowsEventLogCollector:
 
 class _PowerShellError(Exception):
     pass
+
+
+_MISSING_CHANNEL_MARKERS = (
+    "could not be found",
+    "cannot find",
+    "does not exist",
+    "not exist",
+    "is disabled",
+    "no events were found",
+    "nomatchingevents",
+)
+
+
+def _missing_channel(message: str) -> bool:
+    lowered = message.casefold()
+    return any(marker in lowered for marker in _MISSING_CHANNEL_MARKERS)
 
 
 def _as_records(value: Any) -> list[dict[str, Any]]:

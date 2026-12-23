@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +43,21 @@ async def persist_raw_event_to_db(session: AsyncSession, raw: dict[str, Any]) ->
     received_at = _utc_datetime(raw.get("received_at"))
     collected_at = _utc_datetime(raw.get("collected_at"), fallback=received_at)
     payload_hash = raw.get("sha256") or hashlib.sha256(original.encode("utf-8")).hexdigest()
+    source_type = raw.get("source_type") or "unknown"
+
+    # Serialize chain extension per source family so two workers cannot read
+    # the same tail and write two children of one parent.
+    await session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtext(source_type)))
+    )
+    prev_hash = (
+        await session.execute(
+            select(RawEvent.payload_hash)
+            .where(RawEvent.source_type == source_type)
+            .order_by(RawEvent.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
 
     statement = (
         insert(RawEvent)
@@ -51,7 +66,7 @@ async def persist_raw_event_to_db(session: AsyncSession, raw: dict[str, Any]) ->
             source_id=raw.get("source_id"),
             collector_id=raw.get("collector_id"),
             collector_type=raw.get("collector_type"),
-            source_type=raw.get("source_type") or "unknown",
+            source_type=source_type,
             source_name=raw.get("source_name"),
             source_ip=raw.get("source_ip"),
             source_hostname=raw.get("source_hostname"),
@@ -60,6 +75,7 @@ async def persist_raw_event_to_db(session: AsyncSession, raw: dict[str, Any]) ->
             raw_payload=original,
             payload_format=raw.get("original_format") or "plain",
             payload_hash=payload_hash,
+            prev_hash=prev_hash,
             processing_status="received",
         )
         .on_conflict_do_nothing(index_elements=["raw_id"])
@@ -67,7 +83,7 @@ async def persist_raw_event_to_db(session: AsyncSession, raw: dict[str, Any]) ->
 
     try:
         result = await session.execute(statement)
-        if not result.rowcount:
+        if not getattr(result, "rowcount", 0):
             existing = (
                 await session.execute(select(RawEvent).where(RawEvent.raw_id == raw_id))
             ).scalar_one_or_none()
@@ -89,7 +105,7 @@ async def persist_raw_event_to_db(session: AsyncSession, raw: dict[str, Any]) ->
                         health_status=CollectorHealth.ACTIVE,
                     )
                 )
-                if not source_result.rowcount:
+                if not getattr(source_result, "rowcount", 0):
                     logger.warning(
                         "raw_source_record_missing",
                         raw_id=raw_id,
@@ -162,7 +178,7 @@ async def mark_raw_processed_in_db(
         .where(RawEvent.raw_id == raw_id)
         .values(**values)
     )
-    if not result.rowcount:
+    if not getattr(result, "rowcount", 0):
         await session.rollback()
         logger.error("pg_raw_processing_state_missing", raw_id=raw_id)
         return False

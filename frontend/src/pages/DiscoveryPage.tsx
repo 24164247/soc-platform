@@ -18,6 +18,8 @@ const DEVICE_LABELS: Record<string, string> = {
   dns: 'خادم DNS',
   dhcp: 'خادم DHCP',
   vpn: 'خدمة VPN',
+  zeek: 'Zeek (مستشعر شبكة)',
+  suricata: 'Suricata (IDS)',
   syslog_collector: 'مستقبِل سجلات',
   unknown: 'غير معروف',
 }

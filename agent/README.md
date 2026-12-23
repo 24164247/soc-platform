@@ -7,25 +7,45 @@
 
 ## ماذا يجمع؟
 
+**وكيل واحد يجمع كل العائلات المتاحة مرة واحدة** في عملية واحدة وبنفس حلقة
+الجمع: Windows Event Log وLinux Syslog وFirewall وWeb Server وDNS وDHCP وVPN.
+كل مصدر موجود فعلياً على الجهاز يبدأ تلقائياً؛ ما لا يوجد (مثل أدوار الخادم
+على محطة عمل) يُتخطّى بلا خطأ.
+
 | المنصة | المصدر | النوع المرسل |
 |---|---|---|
 | Windows | Security / System / Application Event Log | `windows` |
 | Windows | Sysmon / PowerShell / Defender / TaskScheduler / WMI Activity | `windows` |
-| Windows | قنوات DNS/DHCP/RemoteAccess عند تفعيلها | `dns` / `dhcp` / `vpn` |
+| Windows | قنوات Firewall (Firewall/ConnectionSecurity) | `firewall` |
+| Windows | قنوات DNS/DHCP/RemoteAccess/VPN/RasClient/TerminalServices | `dns` / `dhcp` / `vpn` |
+| Windows | `pfirewall.log` وDNS debug و`DhcpSrvLog-*.log` عند وجودها | `firewall` / `dns` / `dhcp` |
 | Linux | `/var/log/auth.log` أو `/var/log/secure` | `linux` |
 | Linux | `/var/log/syslog` أو `/var/log/messages` | `linux` |
 | Linux | journald عبر `journalctl` | `linux` |
-| Linux | nginx / apache access و error | `web_server` |
+| Linux | ufw / iptables / nftables / firewalld | `firewall` |
+| Linux | nginx / apache / httpd / lighttpd | `web_server` |
 | Linux | BIND/unbound/dnsmasq/pihole | `dns` |
 | Linux | ISC dhcpd / Kea DHCP | `dhcp` |
-| Linux | OpenVPN / strongSwan / WireGuard | `vpn` |
+| Linux | OpenVPN / OpenConnect / strongSwan / WireGuard | `vpn` |
 | أي منصة | مسارات المراقبة في `fim.paths` (إضافات/تعديلات/حذف مع SHA-256) | `application` |
 | أي منصة | أي ملف سجل تضيفه في `files` | حسب `source_type` |
 
+### جمع الكل مرة واحدة (`collect_all_sources`)
+
+المفتاح `collect_all_sources` مفعّل افتراضياً: يوسّع إعدادك بالمصادر
+الافتراضية للمنصة ويضيفها بعد مصادرك الصريحة (بلا تكرار حسب المسار/القناة)،
+ويجعل `windows` و`journald` مفعّلين. هكذا يلتقط وكيل واحد كل العائلات في
+تشغيل واحد، ويظهر ذلك في `doctor` و`status` تحت «عائلات المصادر».
+
+- لإيقافه لجهاز معيّن: `"collect_all_sources": false` في الإعداد، أو
+  `--no-all-sources` على سطر الأوامر.
+- لفرضه: `--all-sources` أو `SIME_AGENT_COLLECT_ALL=1`.
+
 الوكيل يفكّ ترميز الصيغ الشائعة محلياً (sshd، sudo، auditd، الحسابات،
-nginx/apache، FortiGate، Cisco ASA، PostgreSQL/MySQL، وترويسة Syslog)
-ويحوّل السطر إلى JSON منظّم قبل الإرسال — مثل مرحلة decode في وكيل Wazuh.
-السطر الأصلي يبقى محفوظاً في `_sime.raw`، ولا يغيّر ذلك أي إعداد مطلوب.
+nginx/apache، ufw/iptables/nftables، pfirewall، FortiGate، Cisco ASA،
+PostgreSQL/MySQL، وترويسة Syslog) ويحوّل السطر إلى JSON منظّم قبل الإرسال —
+مثل مرحلة decode في وكيل Wazuh. السطر الأصلي يبقى محفوظاً في `_sime.raw`،
+ولا يغيّر ذلك أي إعداد مطلوب.
 
 ---
 
@@ -252,25 +272,45 @@ python -m sime_agent test --config C:\ProgramData\SIME\agent.json --send-test-ev
   "batch_size": 200,
   "heartbeat_interval_seconds": 60,
   "verify_tls": true,
+  "collect_all_sources": true,
   "windows": {
     "enabled": true,
     "channels": [
       "Security",
       "System",
       "Application",
+      "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+      "Microsoft-Windows-Windows Firewall With Advanced Security/ConnectionSecurity",
+      "Microsoft-Windows-DNS-Client/Operational",
       "Microsoft-Windows-DNS-Server/Audit",
+      "Microsoft-Windows-DNS-Server/Operational",
+      "Microsoft-Windows-DHCPv6-Client/Operational",
       "Microsoft-Windows-DHCP-Server/Operational",
+      "Microsoft-Windows-DHCP-Server/Admin",
+      "Microsoft-Windows-VPN/Operational",
       "Microsoft-Windows-RemoteAccess/Operational",
+      "Microsoft-Windows-TerminalServices-Gateway/Operational",
+      "Microsoft-Windows-RasClient/Operational",
       "Microsoft-Windows-Sysmon/Operational",
       "Microsoft-Windows-PowerShell/Operational",
+      "Windows PowerShell",
       "Microsoft-Windows-Windows Defender/Operational",
       "Microsoft-Windows-TaskScheduler/Operational",
       "Microsoft-Windows-WMI-Activity/Operational"
     ],
     "channel_source_types": {
+      "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall": "firewall",
+      "Microsoft-Windows-Windows Firewall With Advanced Security/ConnectionSecurity": "firewall",
+      "Microsoft-Windows-DNS-Client/Operational": "dns",
       "Microsoft-Windows-DNS-Server/Audit": "dns",
+      "Microsoft-Windows-DNS-Server/Operational": "dns",
+      "Microsoft-Windows-DHCPv6-Client/Operational": "dhcp",
       "Microsoft-Windows-DHCP-Server/Operational": "dhcp",
-      "Microsoft-Windows-RemoteAccess/Operational": "vpn"
+      "Microsoft-Windows-DHCP-Server/Admin": "dhcp",
+      "Microsoft-Windows-VPN/Operational": "vpn",
+      "Microsoft-Windows-RemoteAccess/Operational": "vpn",
+      "Microsoft-Windows-TerminalServices-Gateway/Operational": "vpn",
+      "Microsoft-Windows-RasClient/Operational": "vpn"
     },
     "initial_lookback_hours": 24
   },
@@ -311,8 +351,12 @@ python -m sime_agent test --config C:\ProgramData\SIME\agent.json --send-test-ev
   شهادة موثوقة و`true`.
 - `start_at`: `end` يبدأ من نهاية الملف عند أول تشغيل (الافتراضي الآمن)،
   و`beginning` يقرأ الملف كاملاً من البداية.
-- `channel_source_types`: يربط قناة Windows بعائلة المصدر (`dns`/`dhcp`/`vpn`)
-  بدلاً من `windows`؛ ثبّت الوكيل بـ`-EnableWindowsServiceChannels` لإضافتها.
+- `collect_all_sources`: يوسّع الإعداد بكل المصادر الافتراضية للمنصة مع مصادرك
+  الصريحة. القيمة الافتراضية `true`؛ اجعلها `false` لجمع ما في الإعداد فقط.
+  الخياران `--all-sources` و`--no-all-sources` يتجاوزانها من سطر الأوامر.
+- `channel_source_types`: يربط قناة Windows بعائلة المصدر
+  (`firewall`/`dns`/`dhcp`/`vpn`) بدلاً من `windows`. قنوات الخادم مضمّنة
+  افتراضياً؛ `-EnableWindowsServiceChannels` لم يعد مطلوباً.
 - `decode`: عند `true` (الافتراضي) يفكّ الوكيل الصيغ الشائعة محلياً ويرسل JSON
   فيه حقول `user`/`source`/`event`/`file` جاهزة. السطر الأصلي محفوظ في
   `_sime.raw`، ويمكن إيقافه لكل مصدر أو لـ`journald` على حدة.
@@ -383,8 +427,8 @@ POST /api/v1/ingest/agent/batch
 | `cannot reach platform` | منفذ/جدار ناري/عنوان خاطئ | اختبر `curl http://SERVER:8081/healthz` من جهاز الوكيل |
 | `auto-discovery ... found no SIME platform` | الخادم على شبكة أخرى، أو UDP/ICMP محجوب، أو 8081 مغلق | اسمح بـTCP 8081 من شبكة الوكيل أو مرّر `--server http://<ip>:8081` صراحةً |
 | القناة Security لا تُقرأ | الوكيل لا يعمل كمسؤول | على Windows يجب أن تعمل المهمة كـ`SYSTEM` — أعد التثبيت كمسؤول |
-| `journald unavailable` | لا يوجد systemd/journalctl | هذا طبيعي في الحاويات؛ عطّل `journald` |
-| `log file not found` | المسار غير موجود على التوزيعة | عدّل `files` إلى المسار الفعلي |
+| `journald unavailable` | لا يوجد systemd/journalctl | هذا طبيعي في الحاويات؛ عطّله عبر `"journald": {"enabled": false}` مع `"collect_all_sources": false` |
+| `log file not found` | المسار غير موجود على التوزيعة | عدّل `files` إلى المسار الفعلي؛ المصادر الافتراضية تُضاف فقط إذا وُجد ملفها |
 | لا تظهر أحداث | الوكيل يقرأ من نهاية الملف فقط | استخدم `start_at: "beginning"` أو أرسل حدثاً جديداً |
 | `state file unreadable` | ملف حالة تالف | أُعيد تسميته إلى `.corrupt`؛ الوكيل يكمل من جديد |
 

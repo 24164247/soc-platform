@@ -138,3 +138,40 @@ class AssetImportResult(BaseModel):
     failed: int
     dry_run: bool
     errors: list[dict[str, Any]]
+
+
+class AssetGroupCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=128)
+    parent_id: UUID | None = None
+    description: str | None = Field(default=None, max_length=1000)
+
+
+class AssetGroupUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str | None = Field(default=None, min_length=1, max_length=128)
+    parent_id: UUID | None = None
+    description: str | None = Field(default=None, max_length=1000)
+
+
+class AssetGroupRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    parent_id: UUID | None = None
+    description: str | None = None
+    is_system: bool
+    created_at: datetime
+
+
+class AssetGroupMemberAdd(BaseModel):
+    asset_ids: list[UUID] = Field(min_length=1, max_length=1000)
+
+
+class AssetGroupMembersResponse(BaseModel):
+    group_id: UUID
+    asset_ids: list[UUID]
+    total: int

@@ -16,7 +16,7 @@ import yaml
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
-from app.modules.normalization import wazuh
+from app.modules.normalization import network_sensor, wazuh
 
 logger = get_logger(__name__)
 
@@ -33,6 +33,8 @@ _SOURCE_FAMILIES = {
     "dns": "dns",
     "dhcp": "dhcp",
     "vpn": "vpn",
+    "zeek": "zeek",
+    "suricata": "suricata",
 }
 
 # إغلاق التخزين المؤقت لملفات التعيين.
@@ -201,6 +203,7 @@ def _apply_captures(
                 dropped.append(field)
                 continue
         if value is not None:
+            converted_value: Any = value
             if field in {
                 "source.port",
                 "destination.port",
@@ -209,11 +212,11 @@ def _apply_captures(
                 "rule.level",
             }:
                 try:
-                    value = int(value)
+                    converted_value = int(value)
                 except (TypeError, ValueError):
                     dropped.append(field)
                     continue
-            _set_nested(event, field, value)
+            _set_nested(event, field, converted_value)
     return dropped
 
 
@@ -393,8 +396,10 @@ def _normalize_windows(original: str, event: dict[str, Any]) -> bool:
     provider = str(fields.get("Provider") or "")
     provider_lower = provider.lower()
     message = str(fields.get("Message") or "")
+    channel_lower = str(channel or "").lower()
     combined_windows_provider = f"{provider_lower} {message.lower()}"
-    if any(token in combined_windows_provider for token in ("dns", "domain name system")):
+    family_hint = f"{channel_lower} {provider_lower}"
+    if any(token in family_hint for token in ("dns", "domain name system")):
         if any(token in combined_windows_provider for token in ("servfail", "nxdomain", "failed", "timeout")):
             event["event"]["action"] = "dns_resolution_failed"
             event["event"]["category"] = ["network"]
@@ -405,7 +410,7 @@ def _normalize_windows(original: str, event: dict[str, Any]) -> bool:
             event["event"]["category"] = ["network"]
             event["event"]["outcome"] = "success"
             event["event"]["severity"] = 3
-    elif any(token in combined_windows_provider for token in ("dhcp", "dhcpv")):
+    elif "dhcp" in family_hint:
         if any(token in combined_windows_provider for token in ("nak", "decline", "denied", "failed", "unauthorized")):
             event["event"]["action"] = "dhcp_assignment_failed"
             event["event"]["category"] = ["network"]
@@ -416,7 +421,21 @@ def _normalize_windows(original: str, event: dict[str, Any]) -> bool:
             event["event"]["category"] = ["network"]
             event["event"]["outcome"] = "success"
             event["event"]["severity"] = 4
-    elif any(token in combined_windows_provider for token in ("vpn", "ras", "ike", "ipsec", "wireguard", "openvpn")):
+    elif any(
+        token in family_hint
+        for token in (
+            "vpn",
+            "remoteaccess",
+            "rasclient",
+            "rassstp",
+            "rras",
+            "ikev2",
+            "ipsec",
+            "wireguard",
+            "openvpn",
+            "terminalservices-gateway",
+        )
+    ):
         if any(token in combined_windows_provider for token in ("failed", "rejected", "denied", "disconnected")):
             event["event"]["action"] = "vpn_session_failed"
             event["event"]["category"] = ["authentication", "network"]
@@ -428,9 +447,11 @@ def _normalize_windows(original: str, event: dict[str, Any]) -> bool:
             event["event"]["outcome"] = "success"
             event["event"]["severity"] = 5
 
-    timestamp = _normalize_time(fields.get("Timestamp") or fields.get("TimeCreated"))
-    if timestamp:
-        event["@timestamp"] = timestamp
+    normalized_timestamp = _normalize_time(
+        fields.get("Timestamp") or fields.get("TimeCreated")
+    )
+    if normalized_timestamp:
+        event["@timestamp"] = normalized_timestamp
     if event_id:
         event.setdefault("labels", {})["windows_event_id"] = event_id
     return parsed
@@ -579,6 +600,7 @@ def normalize_raw_to_event(
     )
     event_timestamp = (
         _normalize_time(wazuh_timestamp)
+        or _normalize_time(raw.get("event_time"))
         or _normalize_time(raw.get("collected_at") or raw.get("received_at"))
         or processed_at
     )
@@ -659,6 +681,15 @@ def normalize_raw_to_event(
         event.update({key: value for key, value in app_event.items() if key != "event"})
         dropped.extend(app_dropped)
 
+    # ── مستشعرات الشبكة (Suricata EVE / Zeek JSON) ──
+    if source_type in {"zeek", "suricata"} and decoded_json is not None:
+        sensor_mapping = _load_mapping(source_type) or {}
+        sensor_ok, sensor_dropped = network_sensor.normalize_sensor_event(
+            source_type, decoded_json, event, sensor_mapping
+        )
+        parse_ok = parse_ok or sensor_ok
+        dropped.extend(sensor_dropped)
+
     # ── العائلات النصية (Linux/Firewall/Web/DB/Network) ──
     mapping = _load_mapping(source_type)
     if mapping and isinstance(original_text, str):
@@ -687,7 +718,7 @@ def normalize_raw_to_event(
             dropped += _apply_captures(event, p.get("captures", {}), m.groups(), original_text)
             break
 
-        if not matched and source_type not in {"application", "windows"}:
+        if not matched and source_type not in {"application", "windows", "zeek", "suricata"}:
             # لا نمط طابق — نحفظ كحدث عام بالخطورة الافتراضية
             event["event"].update({"category": [source_type], "outcome": "unknown", "severity": 4})
             # الحفاظ على كل شيء: لا إسقاط، نحتفظ بالسطر في message

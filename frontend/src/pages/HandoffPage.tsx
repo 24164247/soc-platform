@@ -1,11 +1,49 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { handoffApi, type ReplayDeliveryResponse } from '../lib/handoffApi'
+
+/** يحرّك رقم الإحصائية تصاعدياً دون فرض حركة على من يفضّل تقليلها. */
+function useAnimatedCount(target: number, duration = 700): number {
+  const [display, setDisplay] = useState(0)
+  const displayRef = useRef(0)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      displayRef.current = target
+      setDisplay(target)
+      return
+    }
+
+    const from = displayRef.current
+    if (from === target) {
+      setDisplay(target)
+      return
+    }
+
+    const startedAt = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const next = Math.round(from + (target - from) * eased)
+      displayRef.current = next
+      setDisplay(next)
+      if (progress < 1) {
+        frame = window.requestAnimationFrame(step)
+      }
+    }
+    frame = window.requestAnimationFrame(step)
+    return () => window.cancelAnimationFrame(frame)
+  }, [target, duration])
+
+  return display
+}
 
 export function HandoffPage() {
   const subscriptions = useQuery({
     queryKey: ['handoff-subscriptions'],
     queryFn: () => handoffApi.listSubscriptions(true),
+    refetchInterval: 15_000,
   })
 
   const [activeTab, setActiveTab] = useState<'overview' | 'bundle' | 'subscriptions' | 'replay' | 'contract'>('bundle')
@@ -14,8 +52,6 @@ export function HandoffPage() {
     message: '',
   })
 
-  // Selected sample bundle for inspection
-  const [selectedBundleId, setSelectedBundleId] = useState('bundle-01')
   const [previewFormat, setPreviewFormat] = useState<'full' | 'p2' | 'p3'>('full')
 
   // Replay Form State
@@ -63,6 +99,23 @@ export function HandoffPage() {
   const externalTargets = [project2Events, project2Alerts, project3Events, project3Alerts, project3Raw]
   const activeTargets = externalTargets.filter((sub) => Boolean(sub?.is_active)).length
   const verifiedTargets = externalTargets.filter((sub) => Boolean(sub?.last_delivery_at)).length
+
+  const project1SubCount = subs.filter((sub) => sub.consumer === 'project_1').length
+  const project2SubCount = subs.filter((sub) => sub.consumer === 'project_2').length
+  const project3SubCount = subs.filter((sub) => sub.consumer === 'project_3').length
+  const project2Ready = Boolean(project2Events?.is_active || project2Alerts?.is_active)
+  const project2Verified = Boolean(project2Events?.last_delivery_at || project2Alerts?.last_delivery_at)
+  const project3Ready = Boolean(project3Events?.is_active || project3Alerts?.is_active || project3Raw?.is_active)
+  const project3Verified = Boolean(
+    project3Events?.last_delivery_at || project3Alerts?.last_delivery_at || project3Raw?.last_delivery_at
+  )
+  const activeCoverage = externalTargets.length ? Math.round((activeTargets / externalTargets.length) * 100) : 0
+  const verifiedCoverage = externalTargets.length ? Math.round((verifiedTargets / externalTargets.length) * 100) : 0
+
+  const animatedActiveTargets = useAnimatedCount(activeTargets)
+  const animatedVerifiedTargets = useAnimatedCount(verifiedTargets)
+  const animatedProject2Subs = useAnimatedCount(project2SubCount)
+  const animatedProject3Subs = useAnimatedCount(project3SubCount)
 
   const handleTestRelay = async (
     consumer: string,
@@ -228,58 +281,181 @@ export function HandoffPage() {
         </div>
       </header>
 
-      {/* شريط المعمارية الثلاثية للمشاريع */}
+      {/* شريط المعمارية الثلاثية للمشاريع — مسار ترحيل حيّ */}
       <section className="card handoff-ecosystem-card">
         <div className="ecosystem-header">
-          <h3>بيئة مركز العمليات الأمنية المتكاملة (Modular SOC Ecosystem)</h3>
+          <div className="ecosystem-header__row">
+            <h3>بيئة مركز العمليات الأمنية المتكاملة (Modular SOC Ecosystem)</h3>
+            <span className={`relay-live ${verifiedTargets > 0 ? 'relay-live--on' : 'relay-live--idle'}`}>
+              <i className="relay-live__dot" aria-hidden="true" />
+              {verifiedTargets > 0 ? 'قناة ترحيل نشطة' : 'بانتظار أول ترحيل مؤكد'}
+            </span>
+          </div>
           <p>
             المشروع الحالي هو <strong>مصدر الحقيقة الأولي (Primary Source of Truth)</strong>. لا يتخذ قرارات استجابة ولا يحلل بالذكاء الاصطناعي،
             بل يُسلّم الحدث الموحد مع التنبيه الأولي آلياً للمشروعين 2 و 3 عبر عقود ثابتة.
           </p>
         </div>
 
-        <div className="ecosystem-grid">
-          {/* Project 1 - Current */}
-          <div className="ecosystem-box ecosystem-box--active">
-            <div className="eco-badge">المشروع الحالي (1)</div>
-            <h4>منصة المراقبة وإدارة السجلات المركزية</h4>
-            <div className="eco-desc">
-              جمع 8 عائلات مصادر · فك الترميز · توحيد ECS · مستودع الفهرسة · توليد التنبيه الأولي بالقواعد · حاسبة الجودة
+        <div className="relay-flow">
+          {/* المصدر: المشروع 1 */}
+          <div className="relay-source">
+            <span className="relay-source__halo" aria-hidden="true" />
+            <div className="relay-source__core">
+              <span className="relay-source__icon" aria-hidden="true">◈</span>
+              <span className="relay-source__project">PROJECT 1</span>
+              <strong>مصدر الحقيقة الأولي</strong>
+              <span className="relay-source__hint">جمع · تطبيع ECS · تنبيه أولي بالقواعد</span>
             </div>
-            <div className="eco-out">
-              <span className="eco-tag">اشتراكات المشروع 1</span>
-              <code>events + alerts</code>
-            </div>
-          </div>
-
-          <div className="ecosystem-arrow">
-            <div className="arrow-line"></div>
-            <span className="arrow-label">ترحيل موقّع HMAC</span>
-            <div className="arrow-icon">◀</div>
-          </div>
-
-          {/* Project 2 */}
-          <div className="ecosystem-box">
-            <div className="eco-badge eco-badge--p2">المستقبل الأول (Project 2)</div>
-            <h4>منصة كشف التهديدات والاستخبارات السيبرانية</h4>
-            <div className="eco-desc">
-              تحليل التهديدات المتقدمة · مصفوفة MITRE ATT&CK · الذكاء الاصطناعي وكشف الشذوذ · إثراء CTI
-            </div>
-            <div className="eco-meta">
-              <strong>المستهلك:</strong> <code>project_2</code> · <strong>الموارد:</strong> <code>events + alerts</code>
+            <div className="relay-source__tags">
+              <span className="relay-tag relay-tag--on">{project1SubCount} اشتراك داخلي</span>
+              <span className="relay-tag">events + alerts</span>
             </div>
           </div>
 
-          {/* Project 3 */}
-          <div className="ecosystem-box">
-            <div className="eco-badge eco-badge--p3">المستقبل الثاني (Project 3)</div>
-            <h4>منصة الاستجابة للحوادث والتحليل الجنائي</h4>
-            <div className="eco-desc">
-              إدارة الحالات (Case Management) · جمع الأدلة وتتبع مسار الحادث · الاحتواء والعزل والتعافي التلقائي
-            </div>
-            <div className="eco-meta">
-              <strong>المستهلك:</strong> <code>project_3</code> · <strong>الموارد:</strong> <code>events + alerts + raw_events</code>
-            </div>
+          {/* ناقل الترحيل الموقّع */}
+          <div className="relay-bus" aria-hidden="true">
+            <svg viewBox="0 0 240 200" className="relay-bus__svg" role="presentation" focusable="false">
+              <defs>
+                <linearGradient id="relayP2Gradient" x1="1" y1="0" x2="0" y2="0">
+                  <stop offset="0%" stopColor="var(--accent)" />
+                  <stop offset="100%" stopColor="var(--high)" />
+                </linearGradient>
+                <linearGradient id="relayP3Gradient" x1="1" y1="0" x2="0" y2="0">
+                  <stop offset="0%" stopColor="var(--accent)" />
+                  <stop offset="100%" stopColor="var(--neon)" />
+                </linearGradient>
+              </defs>
+              <path
+                className="relay-bus__track relay-bus__track--p2"
+                d="M238 100 C 178 100, 172 46, 2 46"
+                stroke="url(#relayP2Gradient)"
+              />
+              <path
+                className="relay-bus__track relay-bus__track--p3"
+                d="M238 100 C 178 100, 172 154, 2 154"
+                stroke="url(#relayP3Gradient)"
+              />
+              <circle className="relay-bus__packet relay-bus__packet--p2" r="4.5">
+                <animateMotion dur="2.8s" repeatCount="indefinite" path="M238 100 C 178 100, 172 46, 2 46" />
+              </circle>
+              <circle className="relay-bus__packet relay-bus__packet--p3" r="4.5">
+                <animateMotion dur="3.4s" repeatCount="indefinite" path="M238 100 C 178 100, 172 154, 2 154" />
+              </circle>
+              <text x="120" y="192" textAnchor="middle" className="relay-bus__label">
+                HMAC-SHA256 · AT-LEAST-ONCE
+              </text>
+            </svg>
+            <span className="relay-bus__mobile" />
+          </div>
+
+          {/* المستقبلان: المشروعان 2 و3 */}
+          <div className="relay-targets">
+            <article
+              className={`relay-target relay-target--p2 ${
+                project2Verified ? 'relay-target--live' : project2Ready ? 'relay-target--ready' : 'relay-target--idle'
+              }`}
+            >
+              <div className="relay-target__head">
+                <span className="relay-target__icon" aria-hidden="true">◆</span>
+                <div>
+                  <span className="relay-target__project">PROJECT 2</span>
+                  <h4>كشف التهديدات والاستخبارات السيبرانية</h4>
+                </div>
+                <span className="relay-target__status">
+                  {project2Verified ? 'متصل ومؤكد' : project2Ready ? 'مهيأ' : 'بانتظار التهيئة'}
+                </span>
+              </div>
+              <div className="relay-target__meter">
+                <span style={{ width: `${project2Verified ? 100 : project2Ready ? 55 : 12}%` }} />
+              </div>
+              <div className="relay-target__meta">
+                <span><b>{project2SubCount}</b> اشتراك</span>
+                <span><b>{project2Verified ? 'مؤكد' : '—'}</b> آخر تسليم</span>
+              </div>
+              <div className="relay-target__chips">
+                <span className="relay-chip">events</span>
+                <span className="relay-chip">alerts</span>
+                <span className="relay-chip relay-chip--format">{project2Events?.format ?? 'p2'}</span>
+              </div>
+            </article>
+
+            <article
+              className={`relay-target relay-target--p3 ${
+                project3Verified ? 'relay-target--live' : project3Ready ? 'relay-target--ready' : 'relay-target--idle'
+              }`}
+            >
+              <div className="relay-target__head">
+                <span className="relay-target__icon" aria-hidden="true">⚡</span>
+                <div>
+                  <span className="relay-target__project">PROJECT 3</span>
+                  <h4>الاستجابة للحوادث والتحليل الجنائي</h4>
+                </div>
+                <span className="relay-target__status">
+                  {project3Verified ? 'متصل ومؤكد' : project3Ready ? 'مهيأ' : 'بانتظار التهيئة'}
+                </span>
+              </div>
+              <div className="relay-target__meter">
+                <span style={{ width: `${project3Verified ? 100 : project3Ready ? 55 : 12}%` }} />
+              </div>
+              <div className="relay-target__meta">
+                <span><b>{project3SubCount}</b> اشتراك</span>
+                <span><b>{project3Verified ? 'مؤكد' : '—'}</b> آخر تسليم</span>
+              </div>
+              <div className="relay-target__chips">
+                <span className="relay-chip">events</span>
+                <span className="relay-chip">alerts</span>
+                <span className="relay-chip">raw_events</span>
+                <span className="relay-chip relay-chip--format">{project3Events?.format ?? 'p3'}</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div className="relay-metrics">
+          <div className="relay-metric">
+            <span className="relay-metric__label">اشتراكات خارجية مهيأة</span>
+            <span className="relay-metric__value">{animatedActiveTargets}</span>
+            <span className="relay-metric__bar"><i style={{ width: `${activeCoverage}%` }} /></span>
+          </div>
+          <div className="relay-metric">
+            <span className="relay-metric__label">مسارات تسليم مؤكدة</span>
+            <span className="relay-metric__value">{animatedVerifiedTargets}</span>
+            <span className="relay-metric__bar"><i style={{ width: `${verifiedCoverage}%` }} /></span>
+          </div>
+          <div className="relay-metric">
+            <span className="relay-metric__label">اشتراكات Project 2</span>
+            <span className="relay-metric__value">{animatedProject2Subs}</span>
+          </div>
+          <div className="relay-metric">
+            <span className="relay-metric__label">اشتراكات Project 3</span>
+            <span className="relay-metric__value">{animatedProject3Subs}</span>
+          </div>
+        </div>
+
+        <div className="relay-ticker">
+          <span className="relay-ticker__label">آخر حالة مسجّلة للمسارات</span>
+          <div className="relay-ticker__items">
+            {externalTargets.map((sub, index) =>
+              sub ? (
+                <span
+                  key={`${sub.consumer}-${sub.resource}-${index}`}
+                  className={`relay-ticker__item ${
+                    sub.last_delivery_at ? 'is-ok' : sub.is_active ? 'is-ready' : 'is-idle'
+                  }`}
+                >
+                  <i aria-hidden="true" />
+                  <code>{sub.consumer.replace('project_', 'P')}/{sub.resource}</code>
+                  <strong>{sub.last_status ?? (sub.is_active ? 'ready' : 'idle')}</strong>
+                </span>
+              ) : null
+            )}
+            {externalTargets.every((sub) => !sub) && (
+              <span className="relay-ticker__item is-idle">
+                <i aria-hidden="true" />
+                لا توجد اشتراكات مسجّلة للمشروعين 2 و3
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -318,7 +494,7 @@ export function HandoffPage() {
 
       {/* Tab 1: Live Alert + Event Bundle */}
       {activeTab === 'bundle' && (
-        <div className="handoff-content">
+        <div className="handoff-content handoff-panel">
           <div className="card" style={{ marginBottom: '18px', borderRight: '4px solid var(--accent)' }}>
             <h3 style={{ margin: '0 0 6px', fontSize: '16px' }}>ما يُسلَّم بالضبط للمشروعين 2 و 3</h3>
             <p className="muted-cell" style={{ margin: 0, fontSize: '13px' }}>
@@ -335,7 +511,10 @@ export function HandoffPage() {
                   <span className="dot dot--ok" />
                   حزمة التنبيه الحالية الجاهزة للتصدير
                 </span>
-                <span className="badge badge--err">Critical Alert Bundle</span>
+                <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                  <span className="badge badge--err">Critical Alert Bundle</span>
+                  <span className="badge badge--info">عينة توضيحية</span>
+                </span>
               </div>
 
               <div style={{ background: 'var(--bg-deep)', padding: '14px', borderRadius: '8px', fontSize: '12.5px', marginBottom: '14px', border: '1px solid var(--border)' }}>
@@ -443,7 +622,7 @@ export function HandoffPage() {
 
       {/* Tab 2: Overview */}
       {activeTab === 'overview' && (
-        <div className="handoff-content">
+        <div className="handoff-content handoff-panel">
           <div className="grid-2">
             <div className="card consumer-card">
               <div className="consumer-card__head">
@@ -565,7 +744,7 @@ export function HandoffPage() {
 
       {/* Tab 3: Replay */}
       {activeTab === 'replay' && (
-        <section className="card">
+        <section className="card handoff-panel">
           <h3>الترحيل التاريخي الصادق (Backup + Real Delivery)</h3>
           <p className="muted-cell" style={{ marginBottom: '16px' }}>
             كل عملية تُنشئ نسخة NDJSON محلية أولاً، ثم تفحص اتصال TCP فعلياً بالمستقبل.
@@ -694,7 +873,7 @@ export function HandoffPage() {
 
       {/* Tab 4: Schema Contract */}
       {activeTab === 'contract' && (
-        <section className="card">
+        <section className="card handoff-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <h3>عقد التسليم الرسمي: <code>schemas/handoff-event.v1.schema.json</code></h3>
             <span className="badge badge--info">JSON Schema Draft-07</span>

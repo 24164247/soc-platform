@@ -45,6 +45,7 @@ import hashlib
 import secrets
 import uuid
 from dataclasses import dataclass
+from typing import cast
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -217,7 +218,7 @@ class SeedReport:
 async def _read_permission_ids(session: AsyncSession) -> dict[str, uuid.UUID]:
     """خريطة `code → id` للكتالوج كما هو في قاعدة البيانات."""
     rows = (await session.execute(select(PermissionRow.id, PermissionRow.code))).all()
-    return {code: pid for pid, code in rows}
+    return {str(code): cast(uuid.UUID, pid) for pid, code in rows}
 
 
 async def _seed_permissions(session: AsyncSession, report: SeedReport) -> dict[str, uuid.UUID]:
@@ -297,7 +298,7 @@ async def _seed_roles(
     rows = (
         await session.execute(select(Role.id, Role.name).where(Role.name.in_(wanted)))
     ).all()
-    names = {name: rid for rid, name in rows}
+    names: dict[str, uuid.UUID] = {str(name): cast(uuid.UUID, rid) for rid, name in rows}
     return {role: names[role.value] for role in SystemRole if role.value in names}
 
 
@@ -328,8 +329,8 @@ async def _seed_role_permissions(
         await session.execute(select(RolePermission.role_id, RolePermission.permission_id))
     ).all()
     existing: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for role_id, permission_id in existing_rows:
-        existing.setdefault(role_id, set()).add(permission_id)
+    for existing_role_id, permission_id in existing_rows:
+        existing.setdefault(existing_role_id, set()).add(permission_id)
 
     # مُعرّف الصلاحية ← قيمتها، لعكس الاتجاه عند المقارنة
     code_by_id = {pid: code for code, pid in permission_ids.items()}

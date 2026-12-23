@@ -536,7 +536,7 @@ class DonutChart(Flowable):
             canvas.setFont(self.font, 9)
             canvas.drawCentredString(center_x, center_y, _rtl("لا توجد بيانات"))
         else:
-            start = 90
+            start: float = 90
             for item in self.items:
                 extent = 360 * int(item.get("count", 0)) / total
                 canvas.setFillColor(_severity_color(item.get("key")))

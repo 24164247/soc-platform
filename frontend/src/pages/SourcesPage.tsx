@@ -137,7 +137,7 @@ export function SourcesPage() {
     enabled: filters.enabled,
   }
 
-  const { data, isPending, isError, error, refetch } = useQuery<
+  const { data, isPending, isError, error } = useQuery<
     LogSourceListResponse,
     Error
   >({
@@ -160,12 +160,6 @@ export function SourcesPage() {
     queryKey: ['sources', 'collectors'],
     queryFn: () => sourcesApi.collectors(),
     refetchInterval: 30_000,
-  })
-
-  const detailQuery = useQuery<LogSourceDetail, Error>({
-    queryKey: ['sources', viewingSource?.id],
-    queryFn: () => sourcesApi.get(viewingSource!.id),
-    enabled: !!viewingSource,
   })
 
   // ─── الطفرات ──────────────────────────────────────────────────────────
@@ -459,6 +453,8 @@ export function SourcesPage() {
           <option value="dns">DNS</option>
           <option value="dhcp">DHCP</option>
           <option value="vpn">VPN</option>
+          <option value="zeek">Zeek (مستشعر شبكة)</option>
+          <option value="suricata">Suricata (IDS)</option>
           <option value="unknown">غير معروف</option>
         </select>
 
@@ -485,6 +481,9 @@ export function SourcesPage() {
           <option value="syslog_ng">Syslog-ng</option>
           <option value="filebeat">Filebeat</option>
           <option value="winlogbeat">Winlogbeat</option>
+          <option value="api_push">دفع API</option>
+          <option value="zeek">Zeek</option>
+          <option value="suricata">Suricata</option>
         </select>
 
         <select
@@ -808,7 +807,12 @@ export function SourcesPage() {
                   <option value="firewall">جدار حماية</option>
                   <option value="web_server">خادم ويب</option>
                   <option value="application">تطبيق</option>
-                          <option value="unknown">غير معروف</option>
+                  <option value="dns">DNS</option>
+                  <option value="dhcp">DHCP</option>
+                  <option value="vpn">VPN</option>
+                  <option value="zeek">Zeek (مستشعر شبكة)</option>
+                  <option value="suricata">Suricata (IDS)</option>
+                  <option value="unknown">غير معروف</option>
                 </select>
                 <small className="muted-cell">
                   {activeProfiles.length
@@ -832,6 +836,9 @@ export function SourcesPage() {
                   <option value="syslog_ng">Syslog-ng</option>
                   <option value="filebeat">Filebeat</option>
                   <option value="winlogbeat">Winlogbeat</option>
+                  <option value="api_push">دفع API</option>
+                  <option value="zeek">Zeek</option>
+                  <option value="suricata">Suricata</option>
                 </select>
               </div>
 

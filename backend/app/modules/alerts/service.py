@@ -20,16 +20,33 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import AlertStatus, ClosureReason, Confidence, FpLabel
+from app.core.dependencies import Principal
+from app.core.exceptions import NotFoundError
 from app.db.models import AlertNote, AlertState, FpFeedback
+from app.db.models.assets import AssetGroupMember
 
 # ─── queue query helpers ───────────────────────────────────────────
 
-def _open_queue_filter():
+def _open_queue_filter() -> Any:
     return AlertState.status.in_([
         AlertStatus.NEW.value,
         AlertStatus.ACKNOWLEDGED.value,
         AlertStatus.IN_PROGRESS.value,
     ])
+
+
+def _scope_filter(principal: Principal | None) -> Any:
+    """شرط نطاق البيانات — ``None`` يعني بلا قيد، والمجموعة الفارغة لا ترى شيئاً."""
+    if principal is None or principal.is_unrestricted:
+        return None
+    groups = principal.data_scope_group_ids or frozenset()
+    if not groups:
+        return AlertState.alert_id == "__no_visible_scope__"
+    return AlertState.asset_id.in_(
+        select(AssetGroupMember.asset_id).where(
+            AssetGroupMember.asset_group_id.in_(groups)
+        )
+    )
 
 
 # ─── service layer ─────────────────────────────────────────────────
@@ -42,8 +59,9 @@ async def get_alert_queue_service(
     rule_id: str | None = None,
     page: int = 1,
     page_size: int = 50,
+    principal: Principal | None = None,
 ) -> dict[str, Any]:
-    """يسترجع طابور التنبيهات المفتوحة."""
+    """يسترجع طابور التنبيهات المفتوحة ضمن نطاق بيانات الدور."""
     query = select(AlertState)
     filters = []
 
@@ -58,6 +76,9 @@ async def get_alert_queue_service(
         filters.append(AlertState.assignee_id == uuid.UUID(assignee_id))
     if rule_id:
         filters.append(AlertState.rule_id == rule_id)
+    scope = _scope_filter(principal)
+    if scope is not None:
+        filters.append(scope)
 
     if filters:
         query = query.where(and_(*filters))
@@ -84,19 +105,31 @@ async def get_alert_queue_service(
 async def get_alert_detail_service(
     session: AsyncSession,
     alert_id: str,
+    principal: Principal | None = None,
 ) -> AlertState | None:
-    """يسترجع تنبيهاً واحداً بالـ alert_id."""
+    """يسترجع تنبيهاً واحداً بالـ alert_id ضمن نطاق الدور."""
     q = select(AlertState).where(AlertState.alert_id == alert_id)
+    scope = _scope_filter(principal)
+    if scope is not None:
+        q = q.where(scope)
     return (await session.execute(q)).scalars().first()
 
 
-async def stats_alerts_service(session: AsyncSession) -> dict[str, Any]:
-    """إحصائيات سريعة للتنبيهات."""
+async def stats_alerts_service(
+    session: AsyncSession,
+    principal: Principal | None = None,
+) -> dict[str, Any]:
+    """إحصائيات سريعة للتنبيهات ضمن نطاق الدور."""
+    scope = _scope_filter(principal)
     total_q = select(func.count()).select_from(AlertState)
     open_q = select(func.count()).select_from(AlertState).where(_open_queue_filter())
     new_q = select(func.count()).select_from(AlertState).where(
         AlertState.status == AlertStatus.NEW.value
     )
+    if scope is not None:
+        total_q = total_q.where(scope)
+        open_q = open_q.where(scope)
+        new_q = new_q.where(scope)
     total = (await session.execute(total_q)).scalar_one()
     open_count = (await session.execute(open_q)).scalar_one()
     new_count = (await session.execute(new_q)).scalar_one()
@@ -106,6 +139,8 @@ async def stats_alerts_service(session: AsyncSession) -> dict[str, Any]:
         select(AlertState.severity, func.count())
         .group_by(AlertState.severity)
     )
+    if scope is not None:
+        sev_q = sev_q.where(scope)
     by_severity = {r[0]: r[1] for r in (await session.execute(sev_q)).all()}
 
     # by status
@@ -113,6 +148,8 @@ async def stats_alerts_service(session: AsyncSession) -> dict[str, Any]:
         select(AlertState.status, func.count())
         .group_by(AlertState.status)
     )
+    if scope is not None:
+        status_q = status_q.where(scope)
     by_status = {r[0]: r[1] for r in (await session.execute(status_q)).all()}
 
     return {
@@ -129,9 +166,10 @@ async def update_alert_status_service(
     alert_id: str,
     status: str,
     user_id: uuid.UUID,
+    principal: Principal | None = None,
 ) -> AlertState | None:
     """يعيّن حالة جديدة للتنبيه."""
-    alert = await get_alert_detail_service(session, alert_id)
+    alert = await get_alert_detail_service(session, alert_id, principal)
     if not alert:
         return None
 
@@ -146,9 +184,10 @@ async def acknowledge_alert_service(
     alert_id: str,
     user_id: uuid.UUID,
     comment: str | None = None,
+    principal: Principal | None = None,
 ) -> AlertState | None:
     """يُقرّ المحلل التنبيه."""
-    alert = await get_alert_detail_service(session, alert_id)
+    alert = await get_alert_detail_service(session, alert_id, principal)
     if not alert:
         return None
 
@@ -167,9 +206,10 @@ async def assign_alert_service(
     alert_id: str,
     assignee_id: uuid.UUID,
     assigned_by: uuid.UUID,
+    principal: Principal | None = None,
 ) -> AlertState | None:
     """يُسند التنبيه إلى محلل."""
-    alert = await get_alert_detail_service(session, alert_id)
+    alert = await get_alert_detail_service(session, alert_id, principal)
     if not alert:
         return None
 
@@ -189,9 +229,10 @@ async def close_alert_service(
     reason: str,
     comment: str | None = None,
     fp_label: str | None = None,
+    principal: Principal | None = None,
 ) -> AlertState | None:
     """يُغلق التنبيه."""
-    alert = await get_alert_detail_service(session, alert_id)
+    alert = await get_alert_detail_service(session, alert_id, principal)
     if not alert:
         return None
 
@@ -212,8 +253,11 @@ async def create_alert_note_service(
     alert_id: str,
     user_id: uuid.UUID,
     body: str,
+    principal: Principal | None = None,
 ) -> AlertNote:
     """يُضيف تعليقاً على تنبيه."""
+    if await get_alert_detail_service(session, alert_id, principal) is None:
+        raise NotFoundError("التنبيه غير موجود")
     note = AlertNote(
         alert_id=alert_id,
         user_id=user_id,
@@ -228,8 +272,11 @@ async def create_alert_note_service(
 async def list_alert_notes_service(
     session: AsyncSession,
     alert_id: str,
+    principal: Principal | None = None,
 ) -> list[AlertNote]:
-    """يسترجع تعليقات تنبيه."""
+    """يسترجع تعليقات تنبيه ضمن نطاق الدور."""
+    if await get_alert_detail_service(session, alert_id, principal) is None:
+        return []
     q = (
         select(AlertNote)
         .where(AlertNote.alert_id == alert_id)
@@ -275,9 +322,10 @@ async def mark_false_positive_service(
     reason: str,
     confidence: str = "medium",
     comment: str | None = None,
+    principal: Principal | None = None,
 ) -> tuple[AlertState, FpFeedback] | None:
     """يوسم التنبيه كإيجابية كاذبة ويحفظ سمات منظّمة في fp_feedback."""
-    alert = await get_alert_detail_service(session, alert_id)
+    alert = await get_alert_detail_service(session, alert_id, principal)
     if not alert:
         return None
     confidence_value = confidence if confidence in {c.value for c in Confidence} else Confidence.MEDIUM.value

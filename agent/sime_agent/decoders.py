@@ -79,6 +79,13 @@ _MYSQL = re.compile(
     r"^(?P<time>\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})\s+"
     r"\[(?P<level>\w+)\]\s*(?P<detail>.*)$"
 )
+_UFW = re.compile(r"\[UFW (?P<action>[A-Z_ ]+)\]\s*(?P<rest>.*)$")
+_PFIREWALL = re.compile(
+    r"^(?P<action>[A-Z][A-Z-]{2,15})\s+(?P<proto>[A-Za-z]+)\s+"
+    r"(?P<src>[0-9a-fA-F:.]+)\s+(?P<dst>[0-9a-fA-F:.]+)\s+"
+    r"(?P<sport>\S+)\s+(?P<dport>\S+)\s+(?P<size>\S+)"
+)
+_NETFILTER_ACTION = re.compile(r"\b(DROP|REJECT|ACCEPT|DENY)\b")
 
 
 def decode_line(
@@ -103,7 +110,7 @@ def decode_line(
 
     fields: dict[str, Any] = {}
     rest, program = _parse_syslog_header(raw, fields, default_host)
-    decoder, decoded = _decode_dedicated(rest, program, fields)
+    decoder, decoded = _decode_dedicated(rest, program, fields, source_type)
     if not decoded:
         decoder = "syslog" if program or fields else "raw"
         decoded = bool(fields)
@@ -154,6 +161,7 @@ def _decode_dedicated(
     text: str,
     program: str,
     fields: dict[str, Any],
+    source_type: str = "",
 ) -> tuple[str, bool]:
     lowered = text.casefold()
     program_key = program.casefold().rsplit("/", 1)[-1]
@@ -192,6 +200,15 @@ def _decode_dedicated(
 
     if text.startswith("type=") and "audit(" in text and _decode_auditd(text, fields):
         return "auditd", True
+
+    if "[UFW " in text and _decode_ufw(text, fields):
+        return "ufw", True
+
+    if source_type == "firewall" and _decode_pfirewall(text, fields):
+        return "windows_firewall", True
+
+    if program_key == "kernel" and _decode_netfilter(text, fields):
+        return "netfilter", True
 
     if ("devname=" in text or "logid=" in text) and _decode_fortigate(text, fields):
         return "fortigate", True
@@ -539,6 +556,107 @@ def _decode_auditd(text: str, fields: dict[str, Any]) -> bool:
     return True
 
 
+def _decode_ufw(text: str, fields: dict[str, Any]) -> bool:
+    match = _UFW.search(text)
+    if not match:
+        return False
+    values = _key_values(match.group("rest"))
+    return _decode_firewall_values(
+        values,
+        fields,
+        action=match.group("action").strip(),
+        decoder="ufw",
+    )
+
+
+def _decode_pfirewall(text: str, fields: dict[str, Any]) -> bool:
+    match = _PFIREWALL.match(text)
+    if not match:
+        return False
+    _set_source(fields, match.group("src"), match.group("sport"))
+    _set_nested(fields, "destination.ip", _clean(match.group("dst")))
+    _set_nested(fields, "destination.port", _to_int(match.group("dport")))
+    _set_nested(fields, "network.transport", _protocol(match.group("proto")))
+    _set_label(fields, "firewall_log", "windows")
+    _set_firewall_event(fields, match.group("action"))
+    if match.group("action").strip():
+        _set_label(fields, "firewall_action", match.group("action"))
+    return True
+
+
+def _decode_netfilter(text: str, fields: dict[str, Any]) -> bool:
+    if "SRC=" not in text or "DST=" not in text:
+        return False
+    values = _key_values(text)
+    if not values.get("SRC") and not values.get("DST"):
+        return False
+    action_match = _NETFILTER_ACTION.search(text)
+    action = action_match.group(1) if action_match else ""
+    return _decode_firewall_values(
+        values,
+        fields,
+        action=action,
+        decoder="netfilter",
+    )
+
+
+def _decode_firewall_values(
+    values: dict[str, str],
+    fields: dict[str, Any],
+    *,
+    action: str,
+    decoder: str,
+) -> bool:
+    src = values.get("SRC")
+    dst = values.get("DST")
+    if not src and not dst:
+        return False
+    _set_source(fields, src, values.get("SPT"))
+    _set_nested(fields, "destination.ip", _clean(dst))
+    _set_nested(fields, "destination.port", _to_int(values.get("DPT")))
+    if values.get("PROTO"):
+        _set_nested(fields, "network.transport", _protocol(values["PROTO"]))
+    for direction in ("IN", "OUT"):
+        if values.get(direction):
+            _set_label(fields, f"{direction.lower()}_interface", values[direction])
+    _set_label(fields, "firewall_log", decoder)
+    if action.strip():
+        _set_label(fields, "firewall_action", action)
+    _set_firewall_event(fields, action)
+    return True
+
+
+def _set_firewall_event(fields: dict[str, Any], action: str) -> None:
+    normalized = (action or "").strip().casefold()
+    if normalized in {"drop", "deny", "block", "reject", "denied"}:
+        _set_event(
+            fields,
+            action="firewall_deny",
+            category=["network"],
+            event_type=["denied", "connection"],
+            outcome="failure",
+            severity=5,
+        )
+    elif normalized in {"accept", "allow", "permit", "allowed"}:
+        _set_event(
+            fields,
+            action="firewall_allow",
+            category=["network"],
+            event_type=["allowed", "connection"],
+            outcome="success",
+            severity=3,
+        )
+    else:
+        _set_event(
+            fields,
+            action="firewall_event",
+            category=["network"],
+            event_type=["info"],
+            outcome="unknown",
+            severity=4,
+        )
+
+
 def _decode_fortigate(text: str, fields: dict[str, Any]) -> bool:
     values = _key_values(text)
     if not values:
@@ -830,7 +948,8 @@ def _to_int(value: Any) -> int | None:
 
 
 def _protocol(value: str) -> str:
-    return {"6": "tcp", "17": "udp", "1": "icmp"}.get(value.strip(), value.strip())
+    key = value.strip().casefold()
+    return {"6": "tcp", "17": "udp", "1": "icmp"}.get(key, key)
 
 
 def _clf_to_iso(value: str) -> str:
