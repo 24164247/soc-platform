@@ -180,10 +180,16 @@ export function SourcesPage() {
       id: string
       payload: Parameters<typeof sourcesApi.update>[1]
     }) => sourcesApi.update(id, payload),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['sources'] })
+      setViewingSource((current) =>
+        current?.id === updated.id ? { ...current, ...updated } : current,
+      )
+      setShowCreateModal(false)
       setEditingSource(null)
       setForm(DEFAULT_FORM)
+      setDiscovery(null)
+      setTestResult(null)
     },
   })
 
@@ -266,6 +272,12 @@ export function SourcesPage() {
 
   function openEdit(source: LogSource) {
     setEditingSource(source)
+    setQuickMode(false)
+    setDiscovery(null)
+    setTestResult(null)
+    updateMutation.reset()
+    createMutation.reset()
+    quickCreateMutation.reset()
     setForm({
       name: source.name,
       asset_id: source.asset_id ?? '',
@@ -277,11 +289,34 @@ export function SourcesPage() {
       environment: 'production',
       original_format: 'json',
       expected_interval_sec: '',
-      tags: '',
+      tags: (source.tags ?? []).join(', '),
       notes: '',
     })
-    setTestResult(null)
     setShowCreateModal(true)
+    // Load full saved detail fields so editing never overwrites notes/environment/format/interval.
+    void sourcesApi.get(source.id).then((detail) => {
+      setForm((current) =>
+        current.name === source.name
+          ? {
+              ...current,
+              name: detail.name,
+              asset_id: detail.asset_id ?? '',
+              source_type: detail.source_type,
+              collector_type: detail.collector_type,
+              protocol: detail.protocol,
+              endpoint: detail.endpoint ?? '',
+              port: detail.port?.toString() ?? '',
+              environment: detail.environment ?? 'production',
+              original_format: detail.original_format ?? 'json',
+              expected_interval_sec: detail.expected_interval_sec?.toString() ?? '',
+              tags: (detail.tags ?? []).join(', '),
+              notes: detail.notes ?? '',
+            }
+          : current,
+      )
+    }).catch(() => {
+      // Keep list values if detail fetch fails transiently.
+    })
   }
 
   function handleFormChange(field: keyof SourceFormState, value: string) {
@@ -326,7 +361,7 @@ export function SourcesPage() {
       expected_interval_sec: form.expected_interval_sec
         ? parseInt(form.expected_interval_sec, 10)
         : undefined,
-      tags: form.tags ? form.tags.split(',').map((t) => t.trim()) : [],
+      tags: form.tags ? form.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
       notes: form.notes || undefined,
     }
   }
@@ -975,9 +1010,13 @@ export function SourcesPage() {
                 </button>
               </div>
 
-              {createMutation.isError && (
+              {(createMutation.isError || updateMutation.isError || quickCreateMutation.isError) && (
                 <p className="notice notice--error" style={{ marginTop: '0.5rem' }}>
-                  {String(createMutation.error)}
+                  {String(
+                    updateMutation.error ??
+                      createMutation.error ??
+                      quickCreateMutation.error,
+                  )}
                 </p>
               )}
             </div>

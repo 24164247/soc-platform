@@ -60,11 +60,14 @@ const ICON_PATHS: Record<string, string> = {
 
 function ShieldLogo() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <circle cx="12" cy="10" r="3" />
-      <path d="M9 17.5A5 5 0 0 1 12 16a5 5 0 0 1 3 1.5" />
-    </svg>
+    <img
+      src="/sime-logo.jpg"
+      alt="شعار منصة SIME"
+      className="sime-logo-img"
+      width="42"
+      height="42"
+      decoding="async"
+    />
   )
 }
 
@@ -133,8 +136,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <ShieldLogo />
           </span>
           <div>
-            <div className="brand__name">SOC Central Monitor</div>
-            <div className="brand__sub">منصة المراقبة الأمنية</div>
+            <div className="brand__name">SIME Platform</div>
+            <div className="brand__sub">مركز العمليات الأمنية</div>
           </div>
         </div>
 
@@ -253,7 +256,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               ☰
             </button>
             <i className="topbar__status-dot" />
-            <span className="topbar__brand-text">SOC Central Monitor</span>
+            <span className="topbar__brand-text">SIME Platform</span>
           </div>
           <div className="topbar__controls">
             <span className="topbar__username">{session?.user.username}</span>

@@ -71,6 +71,7 @@ export interface LogSourceCreate {
 
 export interface LogSourceUpdate {
   name?: string | null
+  asset_id?: string | null
   source_type?: string | null
   collector_type?: string | null
   protocol?: string | null

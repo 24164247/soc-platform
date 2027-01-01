@@ -44,14 +44,14 @@ $channels = ConvertFrom-Json '__CHANNELS_JSON__'
 $afterMap = @{}
 $parsedAfter = ConvertFrom-Json '__AFTER_JSON__'
 if ($parsedAfter) {
-  foreach ($p in $parsedAfter.PSObject.Properties) { $afterMap[$p.Name] = [int]$p.Value }
+  foreach ($p in $parsedAfter.PSObject.Properties) { $afterMap[$p.Name] = [long]$p.Value }
 }
 $limit = __LIMIT__
 $lookbackHours = __LOOKBACK__
 $out = @()
 foreach ($channel in $channels) {
-  $after = 0
-  if ($afterMap.ContainsKey($channel)) { $after = [int]$afterMap[$channel] }
+  $after = [long]0
+  if ($afterMap.ContainsKey($channel)) { $after = [long]$afterMap[$channel] }
   $events = @()
   $errorText = $null
   try {

@@ -166,6 +166,7 @@ class LogSourceUpdate(BaseModel):
     """
 
     name: str | None = Field(default=None, min_length=1, max_length=128)
+    asset_id: uuid.UUID | None = Field(default=None, description="معرّف الأصل المرتبط")
     source_type: str | None = Field(default=None)
     collector_type: str | None = Field(default=None)
     protocol: str | None = Field(default=None)

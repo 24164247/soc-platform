@@ -439,9 +439,23 @@ class AgentRunner:
                 source_ip=source_ip,
             )
         except AgentHTTPError as exc:
-            self.stats.batches_failed += 1
-            self._log_transport_issue(f"batch {batch.source_name}", exc)
-            return
+            if exc.status in (401, 403) and self._re_enroll():
+                try:
+                    result = self.client.send_batch(
+                        source_type=batch.source_type,
+                        source_name=batch.source_name,
+                        lines=batch.lines,
+                        original_format=batch.original_format,
+                        source_ip=source_ip,
+                    )
+                except (AgentHTTPError, AgentTransportError) as retry_exc:
+                    self.stats.batches_failed += 1
+                    logger.warning("retry after re-enroll failed for %s: %s", batch.source_name, retry_exc)
+                    return
+            else:
+                self.stats.batches_failed += 1
+                self._log_transport_issue(f"batch {batch.source_name}", exc)
+                return
         except AgentTransportError as exc:
             self.stats.batches_failed += 1
             logger.warning(

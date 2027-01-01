@@ -41,8 +41,16 @@ export function LoginPage() {
   return (
     <main className="auth-screen" dir="rtl">
       <section className="auth-card" aria-labelledby="login-title">
-        <div className="auth-card__mark" aria-hidden="true">S</div>
-        <p className="auth-card__eyebrow">منصة المراقبة الأمنية</p>
+        <div className="auth-card__mark auth-card__mark--emblem" aria-hidden="true">
+          <img
+            src="/sime-logo.jpg"
+            alt="شعار منصة SIME"
+            className="sime-logo-hero"
+            width="104"
+            height="104"
+          />
+        </div>
+        <p className="auth-card__eyebrow">SIME • مركز العمليات الأمنية</p>
         <h1 id="login-title">تسجيل الدخول</h1>
         <p className="auth-card__description">
           سجّل الدخول بحسابك للوصول إلى لوحة المراقبة والأحداث.

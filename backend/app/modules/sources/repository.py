@@ -196,6 +196,7 @@ async def update_log_source(
     source: LogSource,
     *,
     name: str | None = None,
+    asset_id: uuid.UUID | None = None,
     source_type: str | None = None,
     collector_type: str | None = None,
     protocol: str | None = None,
@@ -215,6 +216,8 @@ async def update_log_source(
     """يُحدّث صفّ مصدر سجل — بدون إيداع."""
     if name is not None:
         source.name = name
+    if asset_id is not None:
+        source.asset_id = asset_id
     if source_type is not None:
         source.source_type = source_type
     if collector_type is not None:

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="simeLogoTitle">
+  <title id="simeLogoTitle">SIME — SOC Central Monitor</title>
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2238" />
+      <stop offset="52%" stop-color="#08111e" />
+      <stop offset="100%" stop-color="#050a12" />
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="12%" y1="4%" x2="88%" y2="96%">
+      <stop offset="0%" stop-color="#00e5ff" />
+      <stop offset="48%" stop-color="#1da1ff" />
+      <stop offset="100%" stop-color="#7c5cff" />
+    </linearGradient>
+    <linearGradient id="bladeLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#193354" />
+      <stop offset="100%" stop-color="#0b1729" />
+    </linearGradient>
+    <linearGradient id="bladeRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#122844" />
+      <stop offset="100%" stop-color="#07101c" />
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7efaff" />
+      <stop offset="55%" stop-color="#00e5ff" />
+      <stop offset="100%" stop-color="#14f195" />
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#7c5cff" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0" />
+    </radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Sovereign Emblem Backing -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)" stroke="#1b314d" stroke-width="1.5" />
+  <circle cx="64" cy="62" r="46" fill="url(#aura)" />
+
+  <!-- Subtle Outer Orbital Ring -->
+  <circle cx="64" cy="63" r="49" fill="none" stroke="url(#rimGrad)" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="6 4" />
+
+  <!-- Seven Telemetry Nodes (7 Unified Log Sources) -->
+  <g fill="#00e5ff" opacity="0.9">
+    <path d="M64 8l2.5 3.2L64 14.4l-2.5-3.2z" fill="#14f195" />
+    <path d="M27 25l2.1 2.2-2.1 2.2-2.1-2.2z" />
+    <path d="M101 25l2.1 2.2-2.1 2.2-2.1-2.2z" />
+    <path d="M15 62l2.1 2.2-2.1 2.2-2.1-2.2z" />
+    <path d="M113 62l2.1 2.2-2.1 2.2-2.1-2.2z" />
+    <path d="M29 98l2.1 2.2-2.1 2.2-2.1-2.2z" fill="#7c5cff" />
+    <path d="M99 98l2.1 2.2-2.1 2.2-2.1-2.2z" fill="#7c5cff" />
+  </g>
+
+  <!-- Armored Sovereign Shield (Outer Rim) -->
+  <path
+    d="M64 17L101 30.5V60.5C101 85.4 85.4 103.8 64 113C42.6 103.8 27 85.4 27 60.5V30.5L64 17Z"
+    fill="#091322"
+    stroke="url(#rimGrad)"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+
+  <!-- Faceted Inner Armor Plates (Left / Right) -->
+  <path d="M64 23L33 34.3V60.2C33 81 45.7 96.8 64 105.4V23Z" fill="url(#bladeLeft)" />
+  <path d="M64 23L95 34.3V60.2C95 81 82.3 96.8 64 105.4V23Z" fill="url(#bladeRight)" />
+
+  <!-- Subtle Inner Crown Chevrons -->
+  <path d="M40 38.5L64 29.8L88 38.5" fill="none" stroke="#00e5ff" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Stylized Monolithic S + Sentinel Core -->
+  <g filter="url(#glow)">
+    <!-- Upper Wing & Lower Wing forming sovereign geometric S -->
+    <path
+      d="M79 44H55.5L47 52.5L55.5 61H72.5L81 69.5L72.5 78H49"
+      fill="none"
+      stroke="url(#coreGrad)"
+      stroke-width="5.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Sentinel Diamond Eye at Heart of Shield -->
+    <path d="M64 51.5L73.5 61L64 70.5L54.5 61Z" fill="#07111e" stroke="#00e5ff" stroke-width="1.8" />
+    <circle cx="64" cy="61" r="4.1" fill="#14f195" />
+    <circle cx="64" cy="61" r="1.7" fill="#ffffff" />
+  </g>
+
+  <!-- Base Sovereign Spear -->
+  <path d="M64 83.5V97" stroke="url(#rimGrad)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <path d="M56 91L64 98L72 91" fill="none" stroke="#7c5cff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+</svg>

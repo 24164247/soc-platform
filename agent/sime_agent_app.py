@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 APP_TITLE = "SIME Agent"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 TASK_NAME = "SIME Agent"
 UI_TASK_NAME = "SIME Agent UI"
 SERVICE_NAME = "sime-agent"
@@ -98,6 +98,32 @@ def default_agent_id() -> str:
     return "sime-" + (ident or "agent")
 
 
+def is_frozen() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
+def is_zipapp() -> bool:
+    argv0 = Path(sys.argv[0]) if sys.argv and sys.argv[0] else None
+    return bool(argv0 and argv0.suffix.lower() == ".pyz" and argv0.is_file())
+
+
+def runtime_source_file() -> Path:
+    if is_frozen():
+        return Path(sys.executable)
+    if is_zipapp():
+        return Path(sys.argv[0]).resolve()
+    raise SystemExit(
+        "This installer must be run as a packaged executable (SIME-Agent-Setup.exe) "
+        "or zipapp (sime-agent.pyz). Use scripts/build-agent-dist.py to build it."
+    )
+
+
+def linux_exec_start(target: dict[str, Path]) -> str:
+    if is_zipapp():
+        return f'{sys.executable} {target["exe"]} --agent run --config {target["config"]}'
+    return f'{target["exe"]} --agent run --config {target["config"]}'
+
+
 def write_config(
     destination: Path, state_dir: Path, server: str, token: str, agent_id: str
 ) -> str:
@@ -112,12 +138,26 @@ def write_config(
         "hostname": socket.gethostname(),
         "state_dir": str(state_dir),
         "poll_interval_seconds": 5,
-        "batch_size": 100,
+        "batch_size": 200,
         "heartbeat_interval_seconds": 60,
         "request_timeout_seconds": 90,
         "verify_tls": False if auto else server.lower().startswith("https://"),
         "log_level": "INFO",
         "collect_all_sources": True,
+        "windows": {
+            "enabled": IS_WINDOWS,
+            "initial_lookback_hours": 24,
+        },
+        "journald": {
+            "enabled": not IS_WINDOWS,
+            "units": [],
+            "initial_lookback_minutes": 60,
+            "decode": True,
+        },
+        "fim": {
+            "enabled": True,
+            "interval_seconds": 300,
+        },
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(
@@ -127,7 +167,7 @@ def write_config(
 
 
 def copy_self(target: Path) -> None:
-    source = Path(sys.executable)
+    source = runtime_source_file()
     try:
         if source.resolve() == target.resolve():
             return
@@ -295,7 +335,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory={agent_dir}
-ExecStart={exe} --agent run --config {config}
+ExecStart={exec_start}
 Restart=always
 RestartSec=5
 User=root
@@ -324,15 +364,20 @@ def install_windows(target: dict[str, Path], server: str, token: str, agent_id: 
     configured = write_config(target["config"], target["state"], server, token, agent_id)
     secure_windows_paths(target)
     register_windows_task(target)
-    print("SIME agent installed and started.")
-    print(f"  Program : {target['exe']}")
-    print(f"  Config  : {target['config']}")
-    print(f"  State   : {target['state']}")
-    print(f"  Server  : {configured}")
+    print(f"SIME agent v{APP_VERSION} installed and started.")
+    print(f"  Program  : {target['exe']}")
+    print(f"  Config   : {target['config']}")
+    print(f"  State    : {target['state']}")
+    print(f"  Logs     : {target['state'] / 'agent.log'}")
+    print(f"  Server   : {configured}")
+    print(f"  Agent ID : {agent_id or default_agent_id()}")
+    print("  Sources  : ALL (Windows Event Log, Firewall, DNS, DHCP, VPN, IIS, Sysmon, PowerShell, Defender, FIM)")
     print("  Autostart: scheduled task 'SIME Agent' (SYSTEM, at boot, restart on failure)")
     print()
-    print("It runs hidden in the background and starts with Windows.")
-    print(f"To remove it: \"{target['exe']}\" --uninstall")
+    print(f"  Status   : \"{target['exe']}\" --status")
+    print(f"  Test     : \"{target['exe']}\" --test")
+    print(f"  Doctor   : \"{target['exe']}\" --doctor")
+    print(f"  Uninstall: \"{target['exe']}\" --uninstall")
     return 0
 
 
@@ -346,8 +391,7 @@ def install_linux(target: dict[str, Path], server: str, token: str, agent_id: st
     unit.write_text(
         LINUX_UNIT.format(
             agent_dir=target["agent_dir"],
-            exe=target["exe"],
-            config=target["config"],
+            exec_start=linux_exec_start(target),
             state=target["state"],
         ),
         encoding="utf-8",
@@ -360,20 +404,24 @@ def install_linux(target: dict[str, Path], server: str, token: str, agent_id: st
     time.sleep(2)
     active = run_systemctl("is-active", "--quiet", SERVICE_NAME) == 0
     if active:
-        print("SIME agent installed and running.")
+        print(f"SIME agent v{APP_VERSION} installed and running.")
     else:
         print(
             "SIME agent installed, but the service is not active yet.\n"
             f"Check: journalctl -u {SERVICE_NAME} -n 100 --no-pager",
             file=sys.stderr,
         )
-    print(f"  Program : {target['exe']}")
-    print(f"  Config  : {target['config']}")
-    print(f"  State   : {target['state']}")
-    print(f"  Server  : {configured}")
-    print(f"  Service : {SERVICE_NAME} (enabled at boot, Restart=always)")
+    print(f"  Program  : {target['exe']}")
+    print(f"  Config   : {target['config']}")
+    print(f"  State    : {target['state']}")
+    print(f"  Logs     : {target['state'] / 'agent.log'}")
+    print(f"  Server   : {configured}")
+    print(f"  Agent ID : {agent_id or default_agent_id()}")
+    print("  Sources  : ALL (auth/syslog/journald/auditd, Firewall, Web, DNS, DHCP, VPN, DB/App, FIM)")
+    print(f"  Service  : {SERVICE_NAME} (enabled at boot, Restart=always)")
     print()
-    print(f"To remove it: sudo {target['exe']} --uninstall")
+    print(f"  Status   : sudo {target['exe']} --status")
+    print(f"  Uninstall: sudo {target['exe']} --uninstall")
     return 0 if active else 1
 
 
@@ -474,6 +522,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--token", default="", help="Legacy shared token (optional).")
     parser.add_argument("--id", dest="agent_id", default="", help="Stable agent id.")
     parser.add_argument("--uninstall", action="store_true", help="Stop and remove the agent.")
+    parser.add_argument("--status", action="store_true", help="Show installed agent status.")
+    parser.add_argument("--test", action="store_true", help="Test connectivity and send one test event.")
+    parser.add_argument("--doctor", action="store_true", help="Run full diagnostics on config and sources.")
+    parser.add_argument("--discover", action="store_true", help="Discover the SIME server on the LAN.")
     parser.add_argument("--keep-data", action="store_true", help="Keep config/state on uninstall.")
     parser.add_argument("--yes", action="store_true", help="Do not ask for confirmation.")
     parser.add_argument("--no-pause", action="store_true", help=argparse.SUPPRESS)
@@ -497,6 +549,27 @@ def main() -> int:
         return run_agent(sys.argv[2:])
 
     args = build_parser().parse_args()
+    target = paths()
+
+    # Read-only / diagnostic commands do not require reinstalling.
+    if args.discover:
+        return run_agent(["discover"])
+    if args.status:
+        cmd = ["status"]
+        if target["config"].is_file():
+            cmd += ["--config", str(target["config"])]
+        return run_agent(cmd)
+    if args.doctor:
+        cmd = ["doctor"]
+        if target["config"].is_file():
+            cmd += ["--config", str(target["config"])]
+        return run_agent(cmd)
+    if args.test:
+        cmd = ["test", "--send-test-event"]
+        if target["config"].is_file():
+            cmd += ["--config", str(target["config"])]
+        return run_agent(cmd)
+
     interactive = len(sys.argv) == 1 and not args.no_pause
 
     if not is_admin():
@@ -504,7 +577,6 @@ def main() -> int:
             return 1
         return 0
 
-    target = paths()
     if args.wait_pid:
         wait_for_pid(args.wait_pid)
 

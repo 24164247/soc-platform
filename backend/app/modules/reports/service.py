@@ -1455,27 +1455,9 @@ def render_report_csv(data: dict[str, Any]) -> str:
 
 @lru_cache(maxsize=1)
 def _pdf_font_names() -> tuple[str, str]:
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
+    from app.modules.reports.pdf_renderer import _fonts
 
-    candidates = [
-        (
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        ),
-        ("C:/Windows/Fonts/tahoma.ttf", "C:/Windows/Fonts/tahomabd.ttf"),
-        ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
-        (
-            "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
-            "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
-        ),
-    ]
-    for regular, bold in candidates:
-        if Path(regular).is_file():
-            pdfmetrics.registerFont(TTFont("SIME-Sans", regular))
-            pdfmetrics.registerFont(TTFont("SIME-Sans-Bold", bold if Path(bold).is_file() else regular))
-            return "SIME-Sans", "SIME-Sans-Bold"
-    return "Helvetica", "Helvetica-Bold"
+    return _fonts()
 
 
 def _rtl(value: Any) -> str:

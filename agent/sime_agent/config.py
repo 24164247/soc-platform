@@ -371,6 +371,21 @@ def _default_linux_files(
             "vpn",
             "vpn_service",
         ),
+        (
+            ["/var/log/audit/audit.log"],
+            "linux",
+            "auditd",
+        ),
+        (
+            ["/var/log/kern.log"],
+            "linux",
+            "kernel",
+        ),
+        (
+            ["/var/log/postgresql/postgresql.log", "/var/log/mysql/error.log", "/var/log/mariadb/mariadb.log"],
+            "application",
+            "database_log",
+        ),
     )
     for candidates, source_type, source_name in service_sources:
         found = _first_existing(candidates, exists=exists)

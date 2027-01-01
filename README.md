@@ -301,6 +301,38 @@ sudo bash agent/install/install-linux.sh
 
 الوكيل يكتشف الخادم على الشبكة المحلية، ينضم تلقائياً، ويحصل على رمز خاص بجهازه، ويسجّل نفسه ومصادره في **صحة المصادر**، ويستخدم نقاط تفتيش لا تتقدّم إلا بعد تأكيد الخادم. الدليل الكامل: [`agent/README.md`](agent/README.md).
 
+#### تثبيت الوكيل من GitHub Releases
+
+الحِزم تُنشَر في: <https://github.com/maar711/sime-soc-platform/releases/latest> (الإصدار `v1.1.0`).
+
+Windows (PowerShell كمسؤول) — مثبّت EXE مباشر:
+
+```powershell
+$u = 'https://github.com/maar711/sime-soc-platform/releases/download/v1.1.0'
+$exe = Join-Path $env:TEMP 'SIME-Agent-Setup.exe'
+Invoke-WebRequest "$u/SIME-Agent-Setup.exe" -OutFile $exe -UseBasicParsing
+Start-Process -FilePath $exe -ArgumentList '--server http://<SERVER_IP>:8081 --yes' -Wait
+```
+
+Linux / Ubuntu:
+
+```bash
+curl -fsSL -o /tmp/sime-agent-linux.tar.gz \
+  https://github.com/maar711/sime-soc-platform/releases/download/v1.1.0/sime-agent-linux.tar.gz
+tar -xzf /tmp/sime-agent-linux.tar.gz -C /tmp
+sudo bash /tmp/sime-agent/install/install-linux.sh --server http://<SERVER_IP>:8081 --no-ui
+```
+
+ملف Python موحّد (أي نظام مع Python 3.9+):
+
+```bash
+curl -fsSL -o /tmp/sime-agent.pyz \
+  https://github.com/maar711/sime-soc-platform/releases/download/v1.1.0/sime-agent.pyz
+sudo python3 /tmp/sime-agent.pyz --server http://<SERVER_IP>:8081 --yes
+```
+
+استبدل `<SERVER_IP>` بعنوان IP لخادم المنصة (منفذ استقبال الوكلاء `8081`). بدائل Windows ZIP والتحقق من SHA-256 وطريقة الشبكة المحلية في [`agent/INSTALL-FROM-GITHUB.md`](agent/INSTALL-FROM-GITHUB.md).
+
 ---
 
 ## جمع الشبكة والأجهزة (المسار الفعلي)

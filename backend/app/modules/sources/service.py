@@ -589,6 +589,11 @@ async def update_log_source(
     if source is None:
         raise NotFoundError("مصدر السجل غير موجود")
 
+    if payload.asset_id is not None and payload.asset_id != source.asset_id:
+        asset = await repo.get_asset(session, payload.asset_id)
+        if asset is None:
+            raise NotFoundError(f"الأصل {payload.asset_id} غير موجود")
+
     before = _snapshot(source)
 
     # التفعيل/التعطيل لهما نقطتا نهاية مستقلتان؛ التحديث هنا لا يغيّر enabled.
@@ -596,6 +601,7 @@ async def update_log_source(
         session,
         source,
         name=payload.name,
+        asset_id=payload.asset_id,
         source_type=payload.source_type,
         collector_type=payload.collector_type,
         protocol=payload.protocol,
@@ -609,12 +615,12 @@ async def update_log_source(
         updated_by=principal.user_id,
     )
 
-    # تغيير الحالة إلى unverified عند تغيير الإعدادات
+    # إعادة الحالة إلى unverified فقط عند تغيّر إعدادات الاتصال فعلياً
     config_changed = (
-        payload.protocol is not None
-        or payload.endpoint is not None
-        or payload.port is not None
-        or payload.collector_type is not None
+        updated.protocol != before["protocol"]
+        or updated.endpoint != before["endpoint"]
+        or updated.port != before["port"]
+        or updated.collector_type != before["collector_type"]
     )
     if config_changed and updated.status == str(SourceStatus.VERIFIED):
         updated.status = str(SourceStatus.UNVERIFIED.value)
@@ -630,9 +636,9 @@ async def update_log_source(
         after=_snapshot(updated),
         context=context,
     )
-    out = _build_out(updated)
     await session.commit()
-    return out
+    await session.refresh(updated)
+    return _build_out(updated)
 
 
 async def delete_log_source(

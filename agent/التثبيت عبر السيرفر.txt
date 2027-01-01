@@ -1,0 +1,25 @@
+### 1) الأمر الذي تشغّله على جهاز المنصة (سيرفر التحميل) — PowerShell كمسؤول:
+```powershell
+cd "d:\SOC + Late Folse Positive\SIME\SIME Projact\soc-platform"; .\scripts\start-agent-download-server.ps1 -Port 8090 -IngestPort 8081 -OpenFirewall
+```
+
+---
+
+### 2) الأمر الذي تكتبه في الجهاز المراد التثبيت فيه:
+
+- **إذا كان جهاز Windows (PowerShell كمسؤول):**
+```powershell
+irm http://192.168.200.3:8090/install.ps1 | iex
+```
+
+- **إذا كان جهاز Linux / Ubuntu (على شبكة VMware):**
+```bash
+curl -fsSL http://192.168.20.1:8090/install.sh | sudo bash
+```
+
+- **إذا كان جهاز Linux / Ubuntu (على نفس شبكة LAN):**
+```bash
+curl -fsSL http://192.168.200.3:8090/install.sh | sudo bash
+```
+
+*(تأكد فقط أن خدمة `agent-ingest` للمنصة تعمل على المنفذ `8081` حتى تصل الأحداث فور التثبيت.)*

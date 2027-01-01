@@ -101,35 +101,44 @@ SEVERITY_COLORS = {
     "error": CRITICAL,
 }
 
+_FONT_DIR = Path(__file__).resolve().parent / "fonts"
+
+# خطوط عربية حديثة أولاً: خط IBM Plex Sans Arabic مُضمَّن مع الكود ليضمن
+# جودة ثابتة على Windows وLinux، ثم خطوط النظام الاحتياطية بترتيب جودتها.
 FONT_CANDIDATES = [
     (
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        str(_FONT_DIR / "IBMPlexSansArabic-Regular.ttf"),
+        str(_FONT_DIR / "IBMPlexSansArabic-Bold.ttf"),
     ),
-    ("C:/Windows/Fonts/tahoma.ttf", "C:/Windows/Fonts/tahomabd.ttf"),
-    ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
     ("C:/Windows/Fonts/Cairo-Regular.ttf", "C:/Windows/Fonts/Cairo-Bold.ttf"),
     (
-        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
+        "/usr/share/fonts/truetype/cairo/Cairo-Regular.ttf",
+        "/usr/share/fonts/truetype/cairo/Cairo-Bold.ttf",
     ),
+    ("C:/Windows/Fonts/DUBAI-REGULAR.TTF", "C:/Windows/Fonts/DUBAI-BOLD.TTF"),
     (
         "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
         "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
     ),
     (
-        "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
-        "/usr/share/fonts/truetype/amiri/Amiri-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
+        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
     ),
     (
         "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
         "/usr/share/fonts/truetype/hosny-amiri/Amiri-Bold.ttf",
     ),
     (
-        "/usr/share/fonts/truetype/cairo/Cairo-Regular.ttf",
-        "/usr/share/fonts/truetype/cairo/Cairo-Bold.ttf",
+        "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
+        "/usr/share/fonts/truetype/amiri/Amiri-Bold.ttf",
     ),
     ("C:/Windows/Fonts/Amiri-Regular.ttf", "C:/Windows/Fonts/Amiri-Bold.ttf"),
+    ("C:/Windows/Fonts/tahoma.ttf", "C:/Windows/Fonts/tahomabd.ttf"),
+    ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
+    (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ),
 ]
 
 
@@ -147,7 +156,7 @@ def _rtl(value: Any) -> str:
     text = "" if value is None else str(value)
     if not text:
         return ""
-    if not any("\u0600" <= char <= "\u06FF" for char in text):
+    if not _has_arabic(text):
         return text
     try:
         import arabic_reshaper
@@ -156,6 +165,17 @@ def _rtl(value: Any) -> str:
         return get_display(arabic_reshaper.reshape(text))
     except Exception:
         return text
+
+
+def _has_arabic(text: str) -> bool:
+    return any(
+        "\u0600" <= char <= "\u06FF"
+        or "\u0750" <= char <= "\u077F"
+        or "\u08A0" <= char <= "\u08FF"
+        or "\uFB50" <= char <= "\uFDFF"
+        or "\uFE70" <= char <= "\uFEFF"
+        for char in text
+    )
 
 
 def _short(value: Any, limit: int = 90) -> str:
@@ -195,40 +215,40 @@ def _styles(font: str, bold: str) -> dict[str, ParagraphStyle]:
             "cover_kicker", fontName=bold, fontSize=9, leading=13, textColor=ACCENT_BRIGHT, alignment=2
         ),
         "cover_title": ParagraphStyle(
-            "cover_title", fontName=bold, fontSize=27, leading=36, textColor=WHITE, alignment=2, wordWrap="RTL"
+            "cover_title", fontName=bold, fontSize=27, leading=38, textColor=WHITE, alignment=2, wordWrap="RTL"
         ),
         "cover_subtitle": ParagraphStyle(
-            "cover_subtitle", fontName=font, fontSize=11, leading=19, textColor=SOFT_MUTED, alignment=2, wordWrap="RTL"
+            "cover_subtitle", fontName=font, fontSize=11, leading=20, textColor=SOFT_MUTED, alignment=2, wordWrap="RTL"
         ),
         "cover_meta": ParagraphStyle(
-            "cover_meta", fontName=font, fontSize=8, leading=13, textColor=WHITE, alignment=2, wordWrap="RTL"
+            "cover_meta", fontName=font, fontSize=8, leading=14, textColor=WHITE, alignment=2, wordWrap="RTL"
         ),
         "cover_meta_label": ParagraphStyle(
             "cover_meta_label", fontName=font, fontSize=7, leading=11, textColor=SOFT_MUTED, alignment=2, wordWrap="RTL"
         ),
         "h1": ParagraphStyle(
-            "h1", fontName=bold, fontSize=14, leading=19, textColor=INK, alignment=2, wordWrap="RTL"
+            "h1", fontName=bold, fontSize=14, leading=21, textColor=INK, alignment=2, wordWrap="RTL"
         ),
         "h2": ParagraphStyle(
-            "h2", fontName=bold, fontSize=11, leading=16, textColor=INK, alignment=2, wordWrap="RTL"
+            "h2", fontName=bold, fontSize=11, leading=18, textColor=INK, alignment=2, wordWrap="RTL"
         ),
         "body": ParagraphStyle(
-            "body", fontName=font, fontSize=9, leading=15, textColor=INK, alignment=2, wordWrap="RTL"
+            "body", fontName=font, fontSize=9.5, leading=16.5, textColor=INK, alignment=2, wordWrap="RTL"
         ),
         "muted": ParagraphStyle(
-            "muted", fontName=font, fontSize=8, leading=13, textColor=MUTED, alignment=2, wordWrap="RTL"
+            "muted", fontName=font, fontSize=8, leading=14, textColor=MUTED, alignment=2, wordWrap="RTL"
         ),
         "cell": ParagraphStyle(
-            "cell", fontName=font, fontSize=7.5, leading=10.5, textColor=TABLE_TEXT, alignment=2, wordWrap="RTL"
+            "cell", fontName=font, fontSize=7.5, leading=11.5, textColor=TABLE_TEXT, alignment=2, wordWrap="RTL"
         ),
         "cell_left": ParagraphStyle(
-            "cell_left", fontName=font, fontSize=7.5, leading=10.5, textColor=TABLE_TEXT, alignment=0, wordWrap="LTR"
+            "cell_left", fontName=font, fontSize=7.5, leading=11.5, textColor=TABLE_TEXT, alignment=0, wordWrap="LTR"
         ),
         "head": ParagraphStyle(
-            "head", fontName=bold, fontSize=7.5, leading=10.5, textColor=WHITE, alignment=2, wordWrap="RTL"
+            "head", fontName=bold, fontSize=7.5, leading=11.5, textColor=WHITE, alignment=2, wordWrap="RTL"
         ),
         "note": ParagraphStyle(
-            "note", fontName=font, fontSize=8, leading=13, textColor=MUTED, alignment=2, wordWrap="RTL"
+            "note", fontName=font, fontSize=8, leading=14, textColor=MUTED, alignment=2, wordWrap="RTL"
         ),
         "empty": ParagraphStyle(
             "empty", fontName=font, fontSize=9, leading=16, textColor=MUTED, alignment=2, wordWrap="RTL"
@@ -237,7 +257,7 @@ def _styles(font: str, bold: str) -> dict[str, ParagraphStyle]:
             "callout_title", fontName=bold, fontSize=9.5, leading=14, textColor=WHITE, alignment=2, wordWrap="RTL"
         ),
         "callout_body": ParagraphStyle(
-            "callout_body", fontName=font, fontSize=8.5, leading=14, textColor=WHITE, alignment=2, wordWrap="RTL"
+            "callout_body", fontName=font, fontSize=8.5, leading=15, textColor=WHITE, alignment=2, wordWrap="RTL"
         ),
     }
 
@@ -665,7 +685,7 @@ def _table(
         "cell_dynamic",
         fontName=font,
         fontSize=font_size,
-        leading=font_size + 3,
+        leading=font_size + 4,
         alignment=2,
         textColor=TABLE_TEXT,
         wordWrap="RTL",
@@ -675,7 +695,7 @@ def _table(
         "head_dynamic",
         fontName=bold,
         fontSize=font_size,
-        leading=font_size + 3,
+        leading=font_size + 4,
         alignment=2,
         textColor=WHITE,
         wordWrap="RTL",
@@ -690,7 +710,7 @@ def _table(
                 name,
                 fontName=bold,
                 fontSize=font_size,
-                leading=font_size + 3,
+                leading=font_size + 4,
                 alignment=2,
                 textColor=color,
                 wordWrap="RTL",

@@ -1,6 +1,106 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { handoffApi, type ReplayDeliveryResponse } from '../lib/handoffApi'
+
+type HandoffIconName =
+  | 'bundle'
+  | 'globe'
+  | 'replay'
+  | 'schema'
+  | 'alert'
+  | 'layers'
+  | 'fingerprint'
+  | 'server'
+  | 'radar'
+  | 'bolt'
+  | 'database'
+  | 'copy'
+  | 'check'
+  | 'download'
+  | 'shield'
+  | 'target'
+  | 'activity'
+
+const HANDOFF_ICONS: Record<HandoffIconName, string> = {
+  bundle: 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z M3.3 7 12 12l8.7-5 M12 22V12',
+  globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  replay: 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2',
+  schema: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',
+  alert: 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01',
+  layers: 'M12 2 2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5',
+  fingerprint: 'M12 11a4 4 0 0 0-4 4v2 M16 11v4a7 7 0 0 1-1 3.6 M12 3a9 9 0 0 0-9 9v1 M21 12a9 9 0 0 0-9-9 M5 16a10 10 0 0 1-.5-3 M12 7a5 5 0 0 1 5 5',
+  server: 'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01',
+  radar: 'M12 2a10 10 0 1 0 10 10 M12 6a6 6 0 1 0 6 6 M12 12l6-6 M12 12h.01',
+  bolt: 'M13 2 3 14h7l-1 8 10-12h-7l1-8z',
+  database: 'M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3z M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6 M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6',
+  copy: 'M9 9h11v11H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
+  check: 'M20 6 9 17l-5-5',
+  download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  target: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  activity: 'M22 12h-4l-3 9L9 3l-3 9H2',
+}
+
+function HandoffIcon({ name, size = 16 }: { name: HandoffIconName; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {HANDOFF_ICONS[name].split(' M').map((segment, index) => (
+        <path key={index} d={index === 0 ? segment : `M${segment}`} />
+      ))}
+    </svg>
+  )
+}
+
+/** تلوين نحوي آمن لـ JSON بدون innerHTML. */
+function renderHighlightedJson(value: unknown): ReactNode[] {
+  const json = JSON.stringify(value, null, 2)
+  const tokenRegex = /("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g
+  const parts: ReactNode[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  let key = 0
+
+  while ((match = tokenRegex.exec(json)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(
+        <span key={`p-${key++}`} className="json-punct">
+          {json.slice(lastIndex, match.index)}
+        </span>
+      )
+    }
+    const token = match[0]
+    let cls = 'json-num'
+    if (token.startsWith('"')) {
+      cls = match[2] ? 'json-key' : 'json-str'
+    } else if (token === 'true' || token === 'false' || token === 'null') {
+      cls = 'json-bool'
+    }
+    parts.push(
+      <span key={`t-${key++}`} className={cls}>
+        {token}
+      </span>
+    )
+    lastIndex = tokenRegex.lastIndex
+  }
+  if (lastIndex < json.length) {
+    parts.push(
+      <span key={`p-${key}`} className="json-punct">
+        {json.slice(lastIndex)}
+      </span>
+    )
+  }
+  return parts
+}
 
 /** يحرّك رقم الإحصائية تصاعدياً دون فرض حركة على من يفضّل تقليلها. */
 function useAnimatedCount(target: number, duration = 700): number {
@@ -53,6 +153,8 @@ export function HandoffPage() {
   })
 
   const [previewFormat, setPreviewFormat] = useState<'full' | 'p2' | 'p3'>('full')
+  const [testingKey, setTestingKey] = useState<string | null>(null)
+  const [payloadCopied, setPayloadCopied] = useState(false)
 
   // Replay Form State
   const [replayConsumer, setReplayConsumer] = useState('project_2')
@@ -122,6 +224,7 @@ export function HandoffPage() {
     resource: 'events' | 'alerts' | 'raw_events',
     bundleType: string
   ) => {
+    setTestingKey(`${consumer}:${resource}`)
     setTestResult({
       status: 'loading',
       message: `جارٍ فحص اتصال TCP حقيقي بمستقبل (${bundleType}) للمستهلك (${consumer})…`,
@@ -161,7 +264,30 @@ export function HandoffPage() {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       setTestResult({ status: 'error', message: `تعذر التحقق من المسار: ${message}` })
+    } finally {
+      setTestingKey(null)
     }
+  }
+
+  const handleCopyPayload = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(previewPayload, null, 2))
+      setPayloadCopied(true)
+      window.setTimeout(() => setPayloadCopied(false), 1800)
+    } catch {
+      setPayloadCopied(false)
+    }
+  }
+
+  const handleDownloadPayload = () => {
+    const content = JSON.stringify(previewPayload, null, 2)
+    const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `sime-handoff-sample-${previewFormat}.json`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const deliverySummary = (data: ReplayDeliveryResponse): string => {
@@ -434,25 +560,33 @@ export function HandoffPage() {
         </div>
 
         <div className="relay-ticker">
-          <span className="relay-ticker__label">آخر حالة مسجّلة للمسارات</span>
+          <span className="relay-ticker__label">
+            <HandoffIcon name="activity" size={14} />
+            آخر حالة مسجّلة للمسارات
+          </span>
           <div className="relay-ticker__items">
             {externalTargets.map((sub, index) =>
               sub ? (
                 <span
                   key={`${sub.consumer}-${sub.resource}-${index}`}
-                  className={`relay-ticker__item ${
+                  className={`hf-status-pill ${
                     sub.last_delivery_at ? 'is-ok' : sub.is_active ? 'is-ready' : 'is-idle'
                   }`}
                 >
-                  <i aria-hidden="true" />
-                  <code>{sub.consumer.replace('project_', 'P')}/{sub.resource}</code>
-                  <strong>{sub.last_status ?? (sub.is_active ? 'ready' : 'idle')}</strong>
+                  <i className="hf-status-pill__dot" aria-hidden="true" />
+                  <code dir="ltr">{sub.consumer.replace('project_', 'P')}/{sub.resource}</code>
+                  <span className="hf-status-pill__sep">•</span>
+                  <strong>
+                    {sub.last_status === 'delivered'
+                      ? 'تم التسليم'
+                      : sub.last_status ?? (sub.is_active ? 'جاهز' : 'خامل')}
+                  </strong>
                 </span>
               ) : null
             )}
             {externalTargets.every((sub) => !sub) && (
-              <span className="relay-ticker__item is-idle">
-                <i aria-hidden="true" />
+              <span className="hf-status-pill is-idle">
+                <i className="hf-status-pill__dot" aria-hidden="true" />
                 لا توجد اشتراكات مسجّلة للمشروعين 2 و3
               </span>
             )}
@@ -461,150 +595,244 @@ export function HandoffPage() {
       </section>
 
       {/* تبويبات الترحيل */}
-      <div className="settings-tabs" role="tablist">
+      <div className="hf-tabs" role="tablist" aria-label="أقسام الترحيل والتسليم">
         <button
           type="button"
-          className={`settings-tab ${activeTab === 'bundle' ? 'settings-tab--active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'bundle'}
+          className={`hf-tab ${activeTab === 'bundle' ? 'hf-tab--active' : ''}`}
           onClick={() => setActiveTab('bundle')}
         >
-          📦 حزمة التنبيه والسجل المترابطة (Live Bundle Relay)
+          <HandoffIcon name="bundle" size={16} />
+          <span>حزمة التنبيه والسجل</span>
+          <small>Live Bundle</small>
         </button>
         <button
           type="button"
-          className={`settings-tab ${activeTab === 'overview' ? 'settings-tab--active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'overview'}
+          className={`hf-tab ${activeTab === 'overview' ? 'hf-tab--active' : ''}`}
           onClick={() => setActiveTab('overview')}
         >
-          🌐 حالة الربط والمنصات المستقبلة
+          <HandoffIcon name="globe" size={16} />
+          <span>حالة الربط والمنصات</span>
+          <small>Endpoints</small>
         </button>
         <button
           type="button"
-          className={`settings-tab ${activeTab === 'replay' ? 'settings-tab--active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'replay'}
+          className={`hf-tab ${activeTab === 'replay' ? 'hf-tab--active' : ''}`}
           onClick={() => setActiveTab('replay')}
         >
-          🔄 إعادة الترحيل التاريخي (Replay)
+          <HandoffIcon name="replay" size={16} />
+          <span>إعادة الترحيل التاريخي</span>
+          <small>Replay</small>
         </button>
         <button
           type="button"
-          className={`settings-tab ${activeTab === 'contract' ? 'settings-tab--active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'contract'}
+          className={`hf-tab ${activeTab === 'contract' ? 'hf-tab--active' : ''}`}
           onClick={() => setActiveTab('contract')}
         >
-          📜 مواصفات العقد (JSON Schema)
+          <HandoffIcon name="schema" size={16} />
+          <span>مواصفات العقد</span>
+          <small>JSON Schema</small>
         </button>
       </div>
 
       {/* Tab 1: Live Alert + Event Bundle */}
       {activeTab === 'bundle' && (
         <div className="handoff-content handoff-panel">
-          <div className="card" style={{ marginBottom: '18px', borderRight: '4px solid var(--accent)' }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '16px' }}>ما يُسلَّم بالضبط للمشروعين 2 و 3</h3>
-            <p className="muted-cell" style={{ margin: 0, fontSize: '13px' }}>
-              لا يُسلّم التنبيه بمفرده ولا السجل بمفرده؛ بل تُرسل <strong>حزمة ثلاثية مترابطة</strong>:
-              (1) التنبيه الأولي الناتج عن القواعد + (2) الحدث الموحد المطبّع وفق ECS + (3) مرجع السجل الخام وبصمة sha256 لضمان عدم العبث.
-            </p>
-          </div>
+          {/* مخطط الحزمة الثلاثية المترابطة */}
+          <section className="hf-blueprint" aria-label="مكونات حزمة التسليم">
+            <div className="hf-blueprint__head">
+              <div>
+                <h3>ما يُسلَّم بالضبط للمشروعين 2 و 3</h3>
+                <p>لا يُرسل التنبيه ولا السجل بمفرده — بل تُسلّم <strong>حزمة ثلاثية موقّعة ومترابطة</strong> لضمان سلامة الدليل.</p>
+              </div>
+              <span className="hf-hmac-badge" dir="ltr">
+                <HandoffIcon name="shield" size={13} />
+                HMAC-SHA256 Signed
+              </span>
+            </div>
+            <div className="hf-blueprint__steps">
+              <div className="hf-step hf-step--alert">
+                <span className="hf-step__icon"><HandoffIcon name="alert" size={18} /></span>
+                <div className="hf-step__body">
+                  <span className="hf-step__num">01</span>
+                  <strong>التنبيه الأولي</strong>
+                  <small>ناتج محرّك القواعد + درجة المخاطرة + MITRE</small>
+                </div>
+              </div>
+              <span className="hf-step__arrow" aria-hidden="true">←</span>
+              <div className="hf-step hf-step--ecs">
+                <span className="hf-step__icon"><HandoffIcon name="layers" size={18} /></span>
+                <div className="hf-step__body">
+                  <span className="hf-step__num">02</span>
+                  <strong>الحدث الموحّد ECS</strong>
+                  <small>سجل مطبّع جاهز لكل المنصات المستقبلة</small>
+                </div>
+              </div>
+              <span className="hf-step__arrow" aria-hidden="true">←</span>
+              <div className="hf-step hf-step--raw">
+                <span className="hf-step__icon"><HandoffIcon name="fingerprint" size={18} /></span>
+                <div className="hf-step__body">
+                  <span className="hf-step__num">03</span>
+                  <strong>مرجع السجل الخام + SHA-256</strong>
+                  <small>بصمة تحقق رقمية لضمان عدم العبث</small>
+                </div>
+              </div>
+            </div>
+          </section>
 
-          <div className="grid-2" style={{ gap: '18px' }}>
+          <div className="hf-bundle-grid">
             {/* بطاقة الحزمة التفاعلية */}
-            <div className="card">
-              <div className="card__header" style={{ marginBottom: '12px' }}>
-                <span className="card__title">
-                  <span className="dot dot--ok" />
-                  حزمة التنبيه الحالية الجاهزة للتصدير
-                </span>
-                <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-                  <span className="badge badge--err">Critical Alert Bundle</span>
-                  <span className="badge badge--info">عينة توضيحية</span>
-                </span>
-              </div>
-
-              <div style={{ background: 'var(--bg-deep)', padding: '14px', borderRadius: '8px', fontSize: '12.5px', marginBottom: '14px', border: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <strong>معرّف التنبيه:</strong> <code>alt-9042-bruteforce</code>
+            <div className="card hf-panel">
+              <div className="hf-panel__head">
+                <div className="hf-panel__title">
+                  <span className="hf-live-dot" aria-hidden="true" />
+                  <div>
+                    <h4>حزمة التنبيه الجاهزة للتصدير</h4>
+                    <small>معاينة هيكل الحزمة واختبار مسارات الربط الحيّة</small>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <strong>القاعدة المحفزة:</strong> <span>MultipleFailedLogins (5 محاولات فاشلة / 60 ث)</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <strong>الأصل المستهدف:</strong> <code>192.168.200.122 (Windows Host)</code>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <strong>عنوان المهاجم:</strong> <code>192.168.200.45</code>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <strong>درجة المخاطرة:</strong> <strong style={{ color: 'var(--critical)' }}>92 / 100</strong>
+                <div className="hf-badges">
+                  <span className="hf-pill hf-pill--critical">Critical</span>
+                  <span className="hf-pill hf-pill--sample">عينة توضيحية</span>
                 </div>
               </div>
 
-              <h4 style={{ fontSize: '13px', margin: '0 0 8px' }}>خيارات الترحيل الفوري:</h4>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <div className="hf-detail-list">
+                <div className="hf-detail-row">
+                  <span className="hf-detail-label"><HandoffIcon name="target" size={14} /> معرّف التنبيه</span>
+                  <code className="hf-detail-val" dir="ltr">alt-9042-bruteforce</code>
+                </div>
+                <div className="hf-detail-row">
+                  <span className="hf-detail-label"><HandoffIcon name="alert" size={14} /> القاعدة المحفّزة</span>
+                  <span className="hf-detail-val">MultipleFailedLogins <em className="hf-dim">(5 محاولات / 60 ث)</em></span>
+                </div>
+                <div className="hf-detail-row">
+                  <span className="hf-detail-label"><HandoffIcon name="server" size={14} /> الأصل المستهدف</span>
+                  <code className="hf-detail-val" dir="ltr">192.168.200.122 · Windows Host</code>
+                </div>
+                <div className="hf-detail-row">
+                  <span className="hf-detail-label"><HandoffIcon name="radar" size={14} /> عنوان المهاجم</span>
+                  <code className="hf-detail-val hf-detail-val--danger" dir="ltr">192.168.200.45</code>
+                </div>
+                <div className="hf-detail-row hf-detail-row--risk">
+                  <span className="hf-detail-label"><HandoffIcon name="shield" size={14} /> درجة المخاطرة</span>
+                  <div className="hf-risk-meter">
+                    <div className="hf-risk-meter__track">
+                      <span className="hf-risk-meter__fill" style={{ width: '92%' }} />
+                    </div>
+                    <strong className="hf-risk-meter__val" dir="ltr">92 / 100</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hf-actions-head">
+                <h4>خيارات الترحيل والفحص الفوري</h4>
+                <small>اضغط لاختبار اتصال TCP بالمسار المطلوب</small>
+              </div>
+              <div className="hf-action-grid">
                 <button
                   type="button"
-                  className="button button--primary"
+                  className={`hf-action-card hf-action-card--p1 ${testingKey === 'project_1:events' ? 'is-busy' : ''}`}
+                  disabled={testingKey !== null}
                   onClick={() => void handleTestRelay('project_1', 'events', 'أحداث المشروع 1')}
-                  style={{ flex: 1, fontSize: '12px', minWidth: '160px' }}
                 >
-                  ◈ اختبار Project 1 (Events)
+                  <span className="hf-action-card__icon"><HandoffIcon name="layers" size={18} /></span>
+                  <span className="hf-action-card__text">
+                    <strong>Project 1 · الأحداث</strong>
+                    <small>{testingKey === 'project_1:events' ? 'جارٍ فحص المسار…' : 'فحص الأحداث الموحّدة داخلياً'}</small>
+                  </span>
                 </button>
+
                 <button
                   type="button"
-                  className="button button--primary"
+                  className={`hf-action-card hf-action-card--p2 ${testingKey === 'project_2:events' ? 'is-busy' : ''}`}
+                  disabled={testingKey !== null}
                   onClick={() => void handleTestRelay('project_2', 'events', 'أحداث المشروع 2')}
-                  style={{ flex: 1, fontSize: '12px', minWidth: '160px', background: 'var(--high)' }}
                 >
-                  🚀 اختبار Project 2 (Events)
+                  <span className="hf-action-card__icon"><HandoffIcon name="radar" size={18} /></span>
+                  <span className="hf-action-card__text">
+                    <strong>Project 2 · كشف التهديدات</strong>
+                    <small>{testingKey === 'project_2:events' ? 'جارٍ فحص المسار…' : 'فحص تسليم CTI / MITRE'}</small>
+                  </span>
                 </button>
+
                 <button
                   type="button"
-                  className="button button--primary"
+                  className={`hf-action-card hf-action-card--p3 ${testingKey === 'project_3:events' ? 'is-busy' : ''}`}
+                  disabled={testingKey !== null}
                   onClick={() => void handleTestRelay('project_3', 'events', 'أحداث المشروع 3')}
-                  style={{ flex: 1, fontSize: '12px', minWidth: '160px', background: 'var(--neon)', color: '#070d16' }}
                 >
-                  ⚡ اختبار Project 3 (Events)
+                  <span className="hf-action-card__icon"><HandoffIcon name="bolt" size={18} /></span>
+                  <span className="hf-action-card__text">
+                    <strong>Project 3 · الاستجابة الجنائية</strong>
+                    <small>{testingKey === 'project_3:events' ? 'جارٍ فحص المسار…' : 'فحص تسليم أحداث التحقيق'}</small>
+                  </span>
                 </button>
+
                 <button
                   type="button"
-                  className="button button--secondary"
+                  className={`hf-action-card hf-action-card--raw ${testingKey === 'project_3:raw_events' ? 'is-busy' : ''}`}
+                  disabled={testingKey !== null}
                   onClick={() => void handleTestRelay('project_3', 'raw_events', 'السجلات الخام للمشروع 3')}
-                  style={{ flex: 1, fontSize: '12px', minWidth: '160px' }}
                 >
-                  ⛁ اختبار Project 3 (Raw)
+                  <span className="hf-action-card__icon"><HandoffIcon name="database" size={18} /></span>
+                  <span className="hf-action-card__text">
+                    <strong>Project 3 · السجلات الخام</strong>
+                    <small>{testingKey === 'project_3:raw_events' ? 'جارٍ فحص المسار…' : 'فحص تسليم الأدلة المرجعية'}</small>
+                  </span>
                 </button>
               </div>
             </div>
 
             {/* تمثيل الـ JSON الفعلي للحزمة الموقّعة */}
-            <div className="card">
-              <div className="card__header" style={{ marginBottom: '8px' }}>
-                <span className="card__title">الحمولة المصدّرة (Serialized Delivery Payload)</span>
-                <span className="badge badge--info">{previewFormat.toUpperCase()} · Signed</span>
+            <div className="card hf-panel hf-payload-card">
+              <div className="hf-panel__head">
+                <div className="hf-panel__title">
+                  <span className="hf-code-badge"><HandoffIcon name="schema" size={15} /></span>
+                  <div>
+                    <h4>الحمولة المصدّرة</h4>
+                    <small dir="ltr">Serialized Delivery Payload</small>
+                  </div>
+                </div>
+                <span className="hf-pill hf-pill--signed" dir="ltr">
+                  {previewFormat === 'full' ? 'ECS FULL' : previewFormat.toUpperCase()} · SIGNED
+                </span>
               </div>
-              <div className="chip-row" style={{ marginBottom: '8px' }}>
-                {(['full', 'p2', 'p3'] as const).map((format) => (
-                  <button
-                    key={format}
-                    type="button"
-                    className={`chip ${previewFormat === format ? 'chip--active' : ''}`}
-                    onClick={() => setPreviewFormat(format)}
-                  >
-                    {format === 'full' ? 'ECS كامل' : format.toUpperCase()}
+
+              <div className="hf-payload-toolbar">
+                <div className="hf-segmented" role="group" aria-label="صيغة الحمولة">
+                  {(['full', 'p2', 'p3'] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      className={`hf-seg-btn ${previewFormat === format ? 'is-active' : ''}`}
+                      onClick={() => setPreviewFormat(format)}
+                    >
+                      {format === 'full' ? 'ECS كامل' : format === 'p2' ? 'P2 تهديدات' : 'P3 جنائي'}
+                    </button>
+                  ))}
+                </div>
+                <div className="hf-payload-tools">
+                  <button type="button" className="hf-tool-btn" onClick={() => void handleCopyPayload()}>
+                    <HandoffIcon name={payloadCopied ? 'check' : 'copy'} size={14} />
+                    <span>{payloadCopied ? 'تم النسخ' : 'نسخ'}</span>
                   </button>
-                ))}
+                  <button type="button" className="hf-tool-btn" onClick={handleDownloadPayload}>
+                    <HandoffIcon name="download" size={14} />
+                    <span>تنزيل</span>
+                  </button>
+                </div>
               </div>
-              <pre
-                style={{
-                  background: 'var(--bg-deep)',
-                  padding: '12px',
-                  borderRadius: '8px',
-                  fontSize: '11.5px',
-                  maxHeight: '290px',
-                  overflowY: 'auto',
-                  direction: 'ltr',
-                  textAlign: 'left',
-                  border: '1px solid var(--border)',
-                  color: '#7ef1c0',
-                }}
-              >
-{JSON.stringify(previewPayload, null, 2)}
+
+              <pre className="hf-json-viewer" dir="ltr">
+                <code>{renderHighlightedJson(previewPayload)}</code>
               </pre>
             </div>
           </div>

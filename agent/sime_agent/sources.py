@@ -31,6 +31,7 @@ SOURCE_FAMILIES: tuple[str, ...] = (
     "dns",
     "dhcp",
     "vpn",
+    "application",
 )
 
 FAMILY_TITLES: dict[str, str] = {
@@ -41,6 +42,7 @@ FAMILY_TITLES: dict[str, str] = {
     "dns": "DNS",
     "dhcp": "DHCP",
     "vpn": "VPN",
+    "application": "Application / FIM / DB",
 }
 
 _SOURCE_TYPE_FAMILY: dict[str, str] = {
@@ -52,6 +54,7 @@ _SOURCE_TYPE_FAMILY: dict[str, str] = {
     "dns": "dns",
     "dhcp": "dhcp",
     "vpn": "vpn",
+    "application": "application",
 }
 
 
@@ -112,6 +115,10 @@ def source_family_counts(config: AgentConfig) -> dict[str, int]:
         family = family_for_source_type(item.source_type)
         if family:
             counts[family] += 1
+    if config.fim.enabled and config.fim.paths and (
+        config.windows.enabled or config.journald.enabled or config.files
+    ):
+        counts["application"] += 1
     return counts
 
 

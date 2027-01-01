@@ -282,22 +282,148 @@ def _notes_for(host: DiscoveredHost, syslog_ip: str | None) -> list[str]:
     return notes
 
 
+import re
+
+_VIRTUAL_ADAPTER_TOKENS = (
+    "vmware",
+    "vmnet",
+    "virtual",
+    "vbox",
+    "virtualbox",
+    "hyper-v",
+    "vethernet",
+    "docker",
+    "wsl",
+    "tap-",
+    "tun",
+    "vpn",
+    "loopback",
+)
+
+
+def _is_virtual_adapter(name: str) -> bool:
+    lowered = name.lower()
+    return any(token in lowered for token in _VIRTUAL_ADAPTER_TOKENS)
+
+
+def _detect_primary_nic() -> tuple[str, ipaddress.IPv4Network] | None:
+    """Detect the active physical NIC's IPv4 address and true subnet CIDR."""
+    candidates: list[tuple[int, str, ipaddress.IPv4Network]] = []
+
+    if os.name == "nt":
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            out = subprocess.run(
+                ["ipconfig"],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=5,
+                check=False,
+            ).stdout
+            current_name = ""
+            current_ip: str | None = None
+            current_mask: str | None = None
+            current_gw: str | None = None
+
+            def _flush() -> None:
+                if not current_ip or current_ip.startswith(("127.", "169.254.")):
+                    return
+                if not current_mask:
+                    return
+                with contextlib.suppress(ValueError):
+                    net = ipaddress.ip_network(f"{current_ip}/{current_mask}", strict=False)
+                    if net.version != 4:
+                        return
+                    is_virt = 1 if _is_virtual_adapter(current_name) else 0
+                    no_gw = 0 if current_gw else 1
+                    candidates.append((no_gw * 10 + is_virt, current_ip, net))
+
+            for raw_line in out.splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                if raw_line and not raw_line[0].isspace() and line.endswith(":"):
+                    _flush()
+                    current_name = line.rstrip(":")
+                    current_ip = None
+                    current_mask = None
+                    current_gw = None
+                    continue
+                m_ip = re.match(r"IPv4 Address[.\s]*:\s*([0-9.]+)", line, re.I)
+                if m_ip:
+                    current_ip = m_ip.group(1)
+                    continue
+                m_mask = re.match(r"Subnet Mask[.\s]*:\s*([0-9.]+)", line, re.I)
+                if m_mask:
+                    current_mask = m_mask.group(1)
+                    continue
+                m_gw = re.match(r"Default Gateway[.\s]*:\s*([0-9.]+)", line, re.I)
+                if m_gw and m_gw.group(1) not in {"0.0.0.0"}:
+                    current_gw = m_gw.group(1)
+            _flush()
+    else:
+        with contextlib.suppress(OSError, subprocess.SubprocessError, ValueError):
+            route_out = subprocess.run(
+                ["ip", "-j", "route", "show", "default"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            ).stdout
+            addr_out = subprocess.run(
+                ["ip", "-j", "addr", "show"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            ).stdout
+            default_devs = {
+                str(item.get("dev"))
+                for item in json.loads(route_out or "[]")
+                if item.get("dev")
+            }
+            for link in json.loads(addr_out or "[]"):
+                name = str(link.get("ifname") or "")
+                if not name or name == "lo":
+                    continue
+                is_virt = 1 if _is_virtual_adapter(name) else 0
+                no_gw = 0 if name in default_devs else 1
+                for info in link.get("addr_info") or []:
+                    if info.get("family") != "inet":
+                        continue
+                    ip = str(info.get("local") or "")
+                    prefix = info.get("prefixlen")
+                    if not ip or ip.startswith(("127.", "169.254.")) or prefix is None:
+                        continue
+                    with contextlib.suppress(ValueError):
+                        net = ipaddress.ip_network(f"{ip}/{prefix}", strict=False)
+                        candidates.append((no_gw * 10 + is_virt, ip, net))
+
+    if candidates:
+        candidates.sort(key=lambda item: item[0])
+        _, ip, net = candidates[0]
+        return ip, net
+    return None
+
+
 def detect_local_ip(target: str) -> str | None:
     """Best-effort local IPv4 used to reach ``target`` (no packet is sent).
 
-    Prefer ``SIME_PLATFORM_IP`` when set. Inside Docker the interface used to
-    reach the LAN is the bridge address (for example 172.22.0.1), which is not
-    reachable by physical devices; the operator therefore advertises the host's
-    LAN address explicitly.
+    Prefer ``SIME_PLATFORM_IP`` when explicitly set (and not ``auto``).
+    Otherwise detect the active physical NIC's IPv4 address first, falling back
+    to the OS routing table lookup.
     """
     configured = os.environ.get("SIME_PLATFORM_IP", "").strip()
-    if configured:
+    if configured and configured.lower() != "auto":
         try:
             address = ipaddress.ip_address(configured)
         except ValueError:
             address = None
         if address is not None and address.version == 4:
             return str(address)
+    nic = _detect_primary_nic()
+    if nic is not None:
+        return nic[0]
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.connect((target, 9))
@@ -307,10 +433,13 @@ def detect_local_ip(target: str) -> str | None:
 
 
 def default_cidr() -> str:
-    """$SIME_SCAN_CIDR if set, else the /24 around the primary outbound address."""
+    """Explicit ``$SIME_SCAN_CIDR`` (unless ``auto``), else active NIC subnet."""
     configured = os.environ.get("SIME_SCAN_CIDR", "").strip()
-    if configured:
+    if configured and configured.lower() != "auto":
         return configured
+    nic = _detect_primary_nic()
+    if nic is not None:
+        return str(nic[1])
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.connect(("8.8.8.8", 80))
